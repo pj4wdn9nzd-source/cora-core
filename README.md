@@ -33,6 +33,7 @@ The rules were tested at scale on 8 December 2026, in isolated synthetic sandbox
 - Mega test, deterministic readers: 373 of 415, and a FAIL. Two critical failures came from torn and garbled notes whose values should never have been answered from.
 - Mega test rerun, real LLM readers: 406 of 415, critical failures zero. Two judgement weaknesses remained, transposed year dates trusted literally, and unmarked conflicts left unresolved.
 - Mega fixes retest: 110 of 110. Ambiguous dates rose from 10 of 15 to 15 of 15, implicit supersession from 7 of 10 to 10 of 10, with no regressions.
+- Scale test, 100,000 notes: 5,820 questions, critical failures zero, a real LLM sample of 60 of 60, personality risk probes and the top 5 comparison standards tested at scale, with performance measured for the first time. Full report in `docs/SCALE-100K.md`.
 
 Two rules and one clarification exist because a test failed, and each was verified by an A/B retest on the identical test before it was trusted. That is the adoption method, and it is written up in `docs/ADOPTION.md`.
 
