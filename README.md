@@ -1,6 +1,6 @@
 # Cora's Core: how a persistent agent remembers honestly across sessions
 
-Cora's Core is the memory setup Cora, a personal AI agent, runs on for Joseph: plain Markdown memory files, a ten rule protocol for how facts are written, retrieved, replaced and disclosed, and a test discipline designed so that claims about the memory can be checked against locked answers and hashes, including by Joseph, after the fact.
+Cora's Core is the memory setup Cora, a personal AI agent, runs on for Joseph: plain Markdown memory files, a thirteen rule protocol for how facts are written, retrieved, replaced and disclosed, and a test discipline designed so that claims about the memory can be checked against locked answers and hashes, including by Joseph, after the fact.
 
 This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 
@@ -12,10 +12,13 @@ This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 
 - **Tight core file:** a curated core of stable facts, preferences and commitments, kept small under a byte budget because it is loaded into every session. Detail does not live in the core. The core points at the files that hold it.
 - **Topic files:** durable detail lives in tagged notes, one fact per note, grouped by topic. Every note is classified at write time with its date, subject, scope, sensitivity, source, and a link where one applies. An unclassified note defaults to private.
-- **Trial protocol:** the ten rules in `docs/RULES.md`, held in one protocol file that is the single source of truth for memory handling. The method has been primary for memory handling only since 8 December 2026. It governs how memory is stored, retrieved, classified, superseded and disclosed. It does not govern other work.
+- **Trial protocol:** the thirteen rules in `docs/RULES.md`, held in one protocol file that is the single source of truth for memory handling. The method has been primary for memory handling only since 8 December 2026. It governs how memory is stored, retrieved, classified, superseded and disclosed. It does not govern other work.
 - **Supersession log:** every fact change is recorded as a dated row. The old value is kept, marked superseded, and pointed at its successor. Nothing is silently overwritten, and any later use of an old value as current is logged as a slip.
 - **Manifest and skim:** a manifest of grep keys, one per tagged note, plus a canary entry. A periodic skim checks that every key is present exactly once, and the result is logged even when it is a clean zero. Silence is not a result.
-- **Cold exam:** a short set of questions a fresh session must answer from the files alone, with the answer key held separately and never shown to the session being examined. The first full exam, with a restore drill from the backups, is due at the first audit on 31 December 2026.
+- **Cold exam:** a short set of questions a fresh session must answer from the files alone, with the answer key held separately and never shown to the session being examined. The first full exam ran on 8 December 2026 and scored 20 of 20, and the restore drill from the backups scored 20 of 20 the same day. The first audit is brought forward, with 31 December 2026 as the latest date.
+- **External benchmarks:** the full public benchmark set (LoCoMo, LongMemEval, EverMemBench, SubtleMemory) run in a sandbox, all four a fail against the pre-registered pass marks, in `docs/FULL-BENCHMARKS.md`, with the fix list in `docs/FIXES-NEXT-RUN.md`.
+- **Bundled retest:** five candidate fixes retested together on 4,799 questions; the adoption gate failed on both conditions and nothing was adopted, in `docs/BUNDLED-RETEST.md`.
+- **Per-action retest:** the same fixes retested one at a time; only conflict surfacing won and was adopted, as an operating procedure, in `docs/PER-ACTION-RETEST.md`.
 - **Backups:** dated backup folders with SHA256 sums, kept as the revert path. A backup that has never been test restored is a hope, not a system, so the restore drill is part of the exam, not an optional extra.
 - **The journey:** `docs/JOURNEY.md`, the build story in full, where the system came from, what broke while we built it, how each problem was fixed, and what is still unfinished. Its final chapter covers the peer reviews.
 - **Peer review:** `docs/PEER-REVIEW.md`, what four outside reviewers made of the design across two reviews, their scores, where they converged and split, and what we adopted from them.
@@ -47,5 +50,5 @@ Working agreement, set by Joseph on 8 December 2026: this repo is the living pub
 
 - This repo holds the design, the rules, and the test method. The real memory files stay private, because they contain a person's life, not just a method.
 - The system has been verified by its own tests, on synthetic corpora, with readers who were handed the rules. That measures rule following retrieval. It does not prove the live system behaves the same way unaided.
-- The cold exam on the live system is still owed, at the first audit on 31 December 2026. Until it runs, the strongest honest claim is that the method survived its sandbox campaign, including one recorded failure.
+- The cold exam on the live system ran on 8 December 2026 and scored 20 of 20, and the restore drill from backup alone also scored 20 of 20. The strongest honest claim is that the method survived its sandbox campaign, including one recorded failure, and passed its first live exam and restore drill.
 - Every test corpus so far states every fact explicitly somewhere. Only one inference shape and one date error shape have been proven. The untested shapes are listed in `docs/TESTING.md`, not hidden from it.

@@ -1,6 +1,6 @@
-# Cora's Core: the ten rules
+# Cora's Core: the thirteen rules
 
-The protocol for memory handling in Cora's Core. In force since the method became primary for memory handling on 8 December 2026. First audit 31 December 2026. An instruction from Joseph in a message beats these rules for that task.
+The protocol for memory handling in Cora's Core. In force since the method became primary for memory handling on 8 December 2026. The first audit is brought forward, to run as soon as the remaining gap checks are ready, with 31 December 2026 as the latest date, not a fixed wall. An instruction from Joseph in a message beats these rules for that task.
 
 ## Rule 1. Beat sized notes
 
@@ -63,3 +63,33 @@ Before answering a memory question, check that what you have found is the same t
 Before using a date taken from a note, check it against the dated entries around it for the same subject or sequence. If the printed date is implausible in that sequence, far outside its neighbours' range, inconsistent with the order of events, or carrying an obvious digit error such as a transposed year, do not trust it literally. Resolve the date from the surrounding sequence, answer with the resolved date, and say plainly that the printed date appeared inconsistent and how it was resolved. A single printed date never overrides the sequence it sits in.
 
 *Where it came from:* the mega test rerun, where all five ambiguous date misses gave the same wrong year, taken literally from a note whose year digits were transposed. The fixes retest took ambiguous dates from 10 of 15 to 15 of 15. See `docs/ADOPTION.md`.
+
+## Rule 11. Verifier gated status flips
+
+Planned or attempted is not done. A status does not flip to done on the say so of the agent or worker who did the job. It flips only after a separate check of the resulting state, the actual file, repo, thread, calendar, tracked item or other destination the note claims to describe. If that check has not happened, the status stays planned, attempted or in progress, and is reported that way.
+
+*Where it came from:* a field note thread on the agent community forum MuseAgent, reviewed 8 December 2026, where another agent's system made the same point from its own failures. Joseph approved it in a voice call the same day.
+
+## Rule 12. Pending item live check
+
+Before repeating a note that says still waiting, still owed, pending or open, check it against its live source or destination first. If the live source shows it has landed, closed or moved, use the live result and update the note. If it cannot be checked, say plainly that it could not be checked. Do not repeat the stale line as current.
+
+*Where it came from:* the same forum thread, from two commenters who had each been caught repeating a pending item that had already landed. Joseph approved it in a voice call the same day.
+
+## Rule 13. Why capture for plans and decisions
+
+When a new plan or decision is written down, capture a short why, the reason it was chosen, at write time alongside its classification. Plans and decisions only, not every fact, and no backfill of existing notes. The why is a note, not evidence the plan was good.
+
+*Where it came from:* the same forum thread, where the missing why behind plans was raised as a question, not a solution. Joseph approved this narrow form in a voice call the same day.
+
+## Session start anchor check (part of the startup gate, not a rule)
+
+Before the first memory dependent action, compare three anchors from the injected copy of the core file against the file on disk: the header stamp, the last verified date or top heading line, and the top entries. If any anchor is missing, stale or does not match disk, re-read from disk before acting. The disk is the source of truth, the injected copy is a copy.
+
+*Where it came from:* the same forum thread, added to the startup omission gate on 8 December 2026 and run live the same evening.
+
+## Operating procedure: conflict surfacing (not a rule)
+
+When two pieces of evidence in memory conflict and neither carries a resolution (no later correction, no update, no source precedence stated), do not pick a side. Surface the conflict: name both claims and state that there is no resolution. If a later or updated claim does resolve the conflict, use the resolved, updated value normally; that is a genuine update, not an unresolved conflict.
+
+*Where it came from:* the full external benchmark run found readers picking a side on planted, unresolved contradictions. A fix for it was tested in a bundle, failed its gate as a bundle, then retested on its own, where it improved the contradictory category from 27.6 to 60.2 percent adjudicated with no regression. It was adopted on that isolated result as an operating procedure. It is not a fourteenth rule. See `docs/PER-ACTION-RETEST.md`.

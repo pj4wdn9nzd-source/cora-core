@@ -76,6 +76,18 @@ The three fixes from run 12, built and retested on the identical test, same corp
 - Only one inference shape has been proven: a two note chain, person to place. Three note chains, date plus place combinations, and chains passing through a superseded intermediate are untested.
 - Only one date error shape has been proven: a transposed year. Only one unmarked conflict shape: two dated values. Undated conflicts, where abstaining remains correct, and conflicts where the later note is a rumour rather than a record, are untested.
 - Write side errors, a fact misclassified at capture, have never been tested. Every test so far reads a corpus that was classified correctly.
-- The test of the live system itself is the cold exam at the first audit, 31 December 2026. It has not run yet, and nothing in this document should be read as its result.
+- The test of the live system itself is the cold exam, which ran on 8 December 2026 against the live files and scored 20 of 20, followed the same day by the restore drill from backup alone, also 20 of 20. The first audit is brought forward, with 31 December 2026 as the latest date.
 
 **Caveats, updated by the later Proving runs.** Three bullets above were true when written for runs 1 to 10 and are superseded by runs 11 to 13, recorded here rather than silently edited: three and four note inference, date plus place combinations, and chains through a superseded intermediate have now been tested (run 12); undated conflicts and rumour against record have now been tested (run 12); and write side errors have now been tested (run 12, where the doctor failed them, and run 13, where the checker gate caught them). The full limits of the later runs are in their own reports.
+
+### 14. Full external benchmarks
+
+The full public benchmark set named in the EverOS benchmarks guide, run in full in a sandbox: LoCoMo (1,540 questions), LongMemEval (500), EverMemBench (2,400) and SubtleMemory (1,522). All four failed the pre-registered pass definition. Strict and adjudicated: LoCoMo 66.23 and 88.18 percent, LongMemEval 65.00 and 73.00, EverMemBench 36.79 and 45.25, SubtleMemory 61.10 and 74.70. The dominant failure was retrieval depth, not the rules. Full report in `docs/FULL-BENCHMARKS.md`, fix list in `docs/FIXES-NEXT-RUN.md`.
+
+### 15. Bundled five action retest
+
+Five candidate fixes switched on together, 4,799 questions, every failed category rerun in full. The pre-registered adoption gate failed on both conditions, exactly half the targeted categories qualifying and one regression category dropping 10.8 points, so nothing was adopted. Summary in `docs/BUNDLED-RETEST.md`.
+
+### 16. Per-action isolated retest
+
+The same fixes retested one at a time, plus an EverMemBench interval pilot with full corpus retrieval, which rose from 2.0 to 34.1 percent adjudicated (stop rule verdict: not stop). Only conflict surfacing won on its own, contradictory questions rising from 27.6 to 60.2 percent with no regression, and was adopted as an operating procedure, not a rule. Full report in `docs/PER-ACTION-RETEST.md`.
