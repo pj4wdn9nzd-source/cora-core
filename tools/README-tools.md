@@ -44,3 +44,21 @@ exit 2   usage error
 ```
 
 Keys are matched as plain substrings, not regular expressions, so a key means exactly the characters written. Counts are total occurrences across all `.md` files under the directory.
+
+## The classification checker
+
+**What it is.** A check that a note's classification tag matches what its text actually says. The quarantine doctor trusts a note's tag about itself, so a private fact tagged shareable passes it. This checker does the job the doctor cannot: it reads the content, looks for explicit private or high sensitivity phrases, and flags a note when its tag disagrees with its content. A private access code tagged shareable is flagged. A medical record tagged low sensitivity is flagged. A correctly tagged private note is not flagged, however sensitive its content is. The gap it closes came from the 1,000,000 note simulated year test, the first test to plant write side errors on purpose, where the doctor caught 0 of 750 misclassified notes. Full write up: `docs/WRITE-SIDE-FIX.md`.
+
+**How it runs.**
+
+```text
+python3 classification-checker.py DIRECTORY [--out LISTING.json] [--strict]
+
+exit 0   listing generated (with --strict, 0 also means no mismatches found)
+exit 1   mismatches exist and --strict was given
+exit 2   usage error
+```
+
+**Results so far.** Against the 1,000,000 note corpus from the simulated year test, it flagged exactly the 750 misclassified notes the corpus was built with, 500 with private content tagged shareable and 750 with high sensitivity content tagged low, the kind counts adding to 1,250 because the 500 were tagged wrong both ways, in about 8.7 seconds. Against a copy of the live topic files it flagged 0 of 107 notes, and the live files were hashed before and after and are unchanged.
+
+**Honest limit.** Only four explicit phrases are checked: private access code, private contact code, medical record, and home address. A misclassification whose content gives no textual signal is not caught, and the tool says so in its output. The phrase list is short and visible at the top of the script, so adding a phrase is a deliberate decision that should be tested for false positives against a copy of the live files first. The checker only lists, it never edits, deletes or retags a note. A flagged note is for a person to check. Untagged notes are out of scope here, the doctor lists those separately.
