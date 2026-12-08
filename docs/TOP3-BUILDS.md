@@ -34,3 +34,13 @@ The live topic files predate the trust field. Their tags classify scope and sens
 - The index does not rank by trust, currency or supersession. It finds notes fast, and stops there.
 - The lesson gate checker counts the evidence it is given. It cannot judge whether an episode is real or a quote is verbatim.
 - No change was made to any live memory file, the protocol file, or the lessons register during this build. The branch carries code and documents only.
+
+## Update, 8 December 2026: trust marker added to the live tags
+
+The format gap above was closed the same day, as a separate checked change approved by the owner. Every tagged note in the live topic files (107 tag lines across 11 files) had the suffix " | trust: classified" appended to its tag line, and nothing else. A backup of all the topic files and the core file was taken first, with hashes, and kept as the revert path.
+
+Verification was done against that backup. The diff was exactly 107 tag lines removed and 107 tag lines added, each pair differing only by the suffix. Stripping the tag lines from the backup and from the live files gave identical text for every file, so no note text changed.
+
+The doctor numbers moved as expected. Before: 127 notes, 0 trusted, 107 excluded for a missing trust field, 20 unclassified. After: 127 notes, 107 trusted, 20 excluded, all 20 the plain untagged bullets, and 0 excluded for a missing trust field. A rebuildable index run over a copy of the live files after the change built 127 notes and rebuilt clean with zero loss.
+
+The tools are still not wired into live memory handling. This change only closes the tag format gap so the doctor can read the live tags as intended.
