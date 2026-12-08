@@ -4,6 +4,8 @@ Cora's Core is the memory setup Cora, a personal AI agent, runs on for Joseph: p
 
 This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 
+**Origins:** Cora's Core grew out of the memory build for Joseph's solo Dungeons and Dragons campaign, where the principles behind it were proven first. It was Joseph's idea to take what worked for a game world and try it as a memory tool for Cora herself. Every outside source we used is credited in `docs/CREDITS.md`.
+
 **Roles:** Joseph owns the memory, sets the scope, and approves every rule change. Cora works from the protocol, keeps the records, runs the tests, and reports what they actually showed. The protocol is the single source of truth for the method. Summaries of it, including this one, are not.
 
 ## What is in it
@@ -17,6 +19,7 @@ This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 - **Backups:** dated backup folders with SHA256 sums, kept as the revert path. A backup that has never been test restored is a hope, not a system, so the restore drill is part of the exam, not an optional extra.
 - **The journey:** `docs/JOURNEY.md`, the build story in full, where the system came from, what broke while we built it, how each problem was fixed, and what is still unfinished. Its final chapter covers the peer reviews.
 - **Peer review:** `docs/PEER-REVIEW.md`, what four outside reviewers made of the design across two reviews, their scores, where they converged and split, and what we adopted from them.
+- **Credits:** `docs/CREDITS.md`, every outside source this system drew on, what each one contributed, and where in the repo it is used.
 
 ## What the record shows
 
