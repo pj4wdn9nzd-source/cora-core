@@ -15,10 +15,11 @@ This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 - **Manifest and skim:** a manifest of grep keys, one per tagged note, plus a canary entry. A periodic skim checks that every key is present exactly once, and the result is logged even when it is a clean zero. Silence is not a result.
 - **Cold exam:** a short set of questions a fresh session must answer from the files alone, with the answer key held separately and never shown to the session being examined. The first full exam, with a restore drill from the backups, is due at the first audit on 31 December 2026.
 - **Backups:** dated backup folders with SHA256 sums, kept as the revert path. A backup that has never been test restored is a hope, not a system, so the restore drill is part of the exam, not an optional extra.
+- **The journey:** `docs/JOURNEY.md`, the build story in full, where the system came from, what broke while we built it, how each problem was fixed, and what is still unfinished.
 
 ## What the record shows
 
-The rules were tested at scale on 8 December 2026, in isolated synthetic sandboxes that never touched live memory. Full detail is in `docs/TESTING.md`. The headline record, in the order the runs happened:
+The rules were tested at scale on 8 December 2026, in isolated synthetic sandboxes that never touched live memory. Full detail is in `docs/TESTING.md`, and the story behind the numbers, how the system was built and what broke along the way, is in `docs/JOURNEY.md`. The headline record, in the order the runs happened:
 
 - Mass test, cold reader: 224 of 230. All six misses were one builder flaw, a question repeated identically three times with three different expected answers.
 - Messy test: 212 of 212, with recorded limitations. The mess was still templated underneath.
