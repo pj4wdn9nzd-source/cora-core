@@ -44,3 +44,58 @@ exit 2   usage error
 ```
 
 Keys are matched as plain substrings, not regular expressions, so a key means exactly the characters written. Counts are total occurrences across all `.md` files under the directory.
+
+## The quarantine doctor
+
+**What it is.** A doctor listing of every note in a directory, split into trusted and excluded, with a reason for each exclusion. A note is trusted only if it carries a classification tag with a scope and an explicit trust marker. Everything else is excluded from answers: unclassified notes, notes marked untrusted, notes with no trust field, and notes carrying injection or manipulation markers in their text. The markers are data patterns the script looks for, never instructions it follows. This is the provenance and quarantine idea from the OpenClaw comparison, built as a listing first.
+
+**How it runs.**
+
+```text
+python3 quarantine-doctor.py DIRECTORY [--out LISTING.json] [--strict]
+
+exit 0   listing generated (with --strict, 0 also means nothing was excluded)
+exit 1   excluded items exist and --strict was given
+exit 2   usage error
+```
+
+**Honest limit.** The doctor lists and excludes, it does not block. Nothing stops a reader from opening an excluded file by hand, and the script never deletes or edits a note. It also trusts the tag a note carries about itself, so a well tagged bad note passes. Provenance recorded by the writer, checked by someone else, is stronger than a self declared tag, and that is not built yet.
+
+## The rebuildable index
+
+**What it is.** A SQLite FTS5 index over the notes in a directory, one row per note, holding its file, identifier, date, subject, scope and text. The Markdown files are the truth. The index is a cache that can be deleted at any time and rebuilt from the files alone. This is the tigerless-labs rebuild idea, applied to this layout.
+
+**How it runs.**
+
+```text
+python3 memory-index.py build DIRECTORY INDEX_DB
+python3 memory-index.py query INDEX_DB TERMS...
+python3 memory-index.py rebuild DIRECTORY INDEX_DB
+python3 memory-index.py stats INDEX_DB
+
+exit 0   success (for rebuild, 0 also means zero loss verified)
+exit 1   rebuild verification failed, or a query found nothing
+exit 2   usage error
+```
+
+The rebuild subcommand deletes the index, builds it again, and compares the note count for every file against the source files before it will call the rebuild clean.
+
+**Honest limit.** The index speeds up finding notes. It does not decide which note is current, which note wins a conflict, or whether a note should be trusted. Those judgements stay with the rules and the doctor above. An index built over excluded notes will happily return them, so a careful reader filters by trust as well as by relevance.
+
+## The lesson gate checker
+
+**What it is.** A mechanical count of a proposed personality lesson against the gates in the personality lessons register. Gates 1 to 4 are counted: at least 5 episodes in different kinds of situation, each with a verbatim quote; at least 2 counter examples; episodes in at least 3 distinct weeks; and an owner approval wait of at least 24 hours. Gate 5, behaviour proof, is not machine checkable, and the tool says so every time. It reports gate 5 as MANUAL, and the verdict can only be ADOPTABLE when the owner has attested the behaviour proof in the proposal file itself.
+
+**How it runs.**
+
+```text
+python3 lesson-gate.py PROPOSAL.json
+
+exit 0   ADOPTABLE (gates 1 to 4 pass and gate 5 is attested)
+exit 1   NOT_ADOPTED, with the failing gates printed
+exit 2   usage error
+```
+
+The proposal is a small JSON file: a name, a list of episodes with a week, a situation kind and a quote each, a list of counter examples, an approval wait in hours, and the behaviour proof attestation flag.
+
+**Honest limit.** The checker counts what it is given. It cannot tell a real episode from an invented one, a verbatim quote from a paraphrase wearing quote marks, or a genuine counter example from a token one. It stops the easy failure, a lesson adopted on too little evidence because nobody counted. The harder failures still need a human reading the evidence.
