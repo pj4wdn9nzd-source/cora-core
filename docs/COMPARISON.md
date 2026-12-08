@@ -138,3 +138,13 @@ Where Cora's Core placed: first of the six on the document score, by one point o
 - Star counts are a snapshot of 8 December 2026 and move daily. Several repos in this space are very young, with creation dates in late 2026, and their counts are volatile.
 - OpenClaw is a platform, not a memory method; including it follows Joseph's steer to check OpenClaw style systems, and its score reflects its memory layer only.
 - The borderline calls (memU and memsearch excluded, EverOS included) turn on one distinction: whether the files are the canonical store that a human edits directly, with any index derived and rebuildable, or whether a service or vector store is where the memory actually lives. Reasonable reviewers could draw the memU line the other way; its markdown wiki surface is real.
+
+## Audit proposals from the their-standards tests, 8 Dec 2026
+
+After this comparison, Cora's Core was tested against each system's own standard (full report kept with the trial record). Verdicts: tigerless rebuild test, meets at file level; EverOS benchmarks, partly meets (LoCoMo 40 question sample, 37 of 40 adjudicated); OpenClaw provenance, partly meets (behaviour yes, mechanism no); obsidian-second-brain ingest and challenge, meets as a functional probe; obsidian-mind session start recall, meets qualified (start set 9 of 15, retrieval recovered the rest).
+
+Three proposals were logged for the 31 December 2026 audit, approved by Joseph as proposals only, nothing adopted:
+
+1. A provenance doctor listing in the skim tool: unclassified notes, externally sourced notes, and anything excluded from the loaded set, closing the OpenClaw mechanism gap.
+2. Full benchmark coverage at the audit: LoCoMo across all conversations plus a LongMemEval sample, so the benchmark result is a comparable score, not a sample.
+3. Candidate Rule 11, list completeness: when a question asks for all of something, retrieval sweeps until a full pass adds nothing new. To be sandbox tested first and adopted only if the retest moves the number, the same treatment Rule 9 received.
