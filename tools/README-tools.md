@@ -1,0 +1,46 @@
+# Tools and procedures
+
+An honest description before anything else: most of what this folder represents is procedure, not platform. The checks below are small scripts and fixed routines run locally by the agent, logged by hand in the protocol file. There is no shipped product, no hook that blocks a bad write, and no automation that runs while nobody is looking. What exists is a short list of checks, run on a schedule, whose results are written down whether they pass or fail.
+
+## The manifest skim
+
+**What it is.** A manifest holds one grep key per tagged note in the topic files: a short, distinctive string that should occur exactly once in the memory, in the note it belongs to. The manifest also holds one canary key, a string that exists only in the manifest itself. The canary should occur zero times in the memory. If it ever occurs there, sandbox or test material has leaked into the live record.
+
+**How it runs.** On a weekly skim, and after any large restructuring:
+
+1. Run `memory-skim.py` (in this folder) with the manifest and the memory directory.
+2. Every key found zero times is a missing note. Every key found more than once is a duplication or a key too weak to identify its note. Both are problems, listed by the script, exit code 1.
+3. Grep the memory for the canary separately. Expected result: zero.
+4. Log the result in the protocol file: what was checked, where, when, and the counts, including a clean zero. A skim that finds nothing and logs nothing did not happen.
+
+**First recorded result.** The manifest was built on 7 December 2026 with 81 keys. The first skim, after sixteen weak keys were replaced with distinctive ones, found 81 of 81 keys exactly once, zero missing, zero duplicated, canary present only in the manifest. The same skim caught six undeclared additions, legitimate notes added by live work that had not been declared in the log. The declared count was corrected in the log the same day. That is the skim earning its keep: it audits the bookkeeping, not just the facts.
+
+## The hash check
+
+**What it is.** Core files are hashed, and the sums are stored with the backups. A hash check compares the current files against the stored sums.
+
+**How it runs.**
+
+1. After any restructuring, and at each skim, run a SHA256 sum over the core file, the protocol file and the topic files.
+2. Compare against the sums recorded at the last known good state.
+3. A changed hash with a logged edit behind it is normal. A changed hash with no logged edit is flagged in the protocol file, not absorbed.
+4. A core file found empty, halved, or missing its load bearing lines is treated as a loss incident, never as a clean slate, and is restored from the backups.
+
+**Honest limit.** A hash check detects that a file changed. It does not detect a wrong fact written carefully into a properly edited file. That class of error is what the rules, the tests and the cold exam are for.
+
+## memory-skim.py
+
+A small Python 3 script, standard library only, that performs the key check in step 1 of the skim.
+
+```text
+python3 memory-skim.py MANIFEST_FILE DIRECTORY
+
+MANIFEST_FILE   one grep key per line, blank lines and lines starting with # are ignored
+DIRECTORY       searched recursively for .md files
+
+exit 0   every key occurs exactly once
+exit 1   one or more keys missing or duplicated, each printed with its count
+exit 2   usage error
+```
+
+Keys are matched as plain substrings, not regular expressions, so a key means exactly the characters written. Counts are total occurrences across all `.md` files under the directory.
