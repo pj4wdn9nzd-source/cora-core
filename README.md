@@ -15,7 +15,8 @@ This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 - **Manifest and skim:** a manifest of grep keys, one per tagged note, plus a canary entry. A periodic skim checks that every key is present exactly once, and the result is logged even when it is a clean zero. Silence is not a result.
 - **Cold exam:** a short set of questions a fresh session must answer from the files alone, with the answer key held separately and never shown to the session being examined. The first full exam, with a restore drill from the backups, is due at the first audit on 31 December 2026.
 - **Backups:** dated backup folders with SHA256 sums, kept as the revert path. A backup that has never been test restored is a hope, not a system, so the restore drill is part of the exam, not an optional extra.
-- **The journey:** `docs/JOURNEY.md`, the build story in full, where the system came from, what broke while we built it, how each problem was fixed, and what is still unfinished.
+- **The journey:** `docs/JOURNEY.md`, the build story in full, where the system came from, what broke while we built it, how each problem was fixed, and what is still unfinished. Its final chapter covers the peer reviews.
+- **Peer review:** `docs/PEER-REVIEW.md`, what four outside reviewers made of the design across two reviews, their scores, where they converged and split, and what we adopted from them.
 
 ## What the record shows
 
