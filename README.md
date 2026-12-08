@@ -36,6 +36,10 @@ The rules were tested at scale on 8 December 2026, in isolated synthetic sandbox
 
 Two rules and one clarification exist because a test failed, and each was verified by an A/B retest on the identical test before it was trusted. That is the adoption method, and it is written up in `docs/ADOPTION.md`.
 
+## Keeping this repo in step
+
+Working agreement, set by Joseph on 8 December 2026: this repo is the living public record of the system. Any change made to the memory system in use is also made here. Experiments go on branches and are merged into main only when settled on, the way a repo is supposed to be used.
+
 ## Honest limits
 
 - This repo holds the design, the rules, and the test method. The real memory files stay private, because they contain a person's life, not just a method.
