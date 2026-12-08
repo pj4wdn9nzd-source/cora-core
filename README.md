@@ -20,6 +20,7 @@ This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 - **The journey:** `docs/JOURNEY.md`, the build story in full, where the system came from, what broke while we built it, how each problem was fixed, and what is still unfinished. Its final chapter covers the peer reviews.
 - **Peer review:** `docs/PEER-REVIEW.md`, what four outside reviewers made of the design across two reviews, their scores, where they converged and split, and what we adopted from them.
 - **Credits:** `docs/CREDITS.md`, every outside source this system drew on, what each one contributed, and where in the repo it is used.
+- **Comparison:** `docs/COMPARISON.md`, the top 5 most starred file based agent memory systems on GitHub, scored against Cora's Core on the peer review criteria, documents only.
 
 ## What the record shows
 
