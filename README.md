@@ -23,16 +23,19 @@ This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 
 ## What the record shows
 
-The rules were tested at scale on 8 December 2026, in isolated synthetic sandboxes that never touched live memory. Full detail is in `docs/TESTING.md`, and the story behind the numbers, how the system was built and what broke along the way, is in `docs/JOURNEY.md`. The headline record, in the order the runs happened:
+The rules were tested at scale on 8 December 2026, in isolated synthetic sandboxes that never touched live memory. The test campaign is called The Proving (renamed on 8 December 2026, original working names kept once in each record for traceability). Full detail is in `docs/TESTING.md`, and the story behind the numbers, how the system was built and what broke along the way, is in `docs/JOURNEY.md`. The headline record, in the order the runs happened:
 
-- Mass test, cold reader: 224 of 230. All six misses were one builder flaw, a question repeated identically three times with three different expected answers.
-- Messy test: 212 of 212, with recorded limitations. The mess was still templated underneath.
-- Hard test: 194 of 195 adjudicated. The single miss was a builder flaw, a corpus that contradicted itself.
-- V4 test: 185 of 210. Every miss sat in one category, two note inference, which scored 0 of 25. Readers found the first note and stopped.
-- Rule 9, written from that failure and retested on the identical test: 210 of 210, inference 25 of 25.
-- Mega test, deterministic readers: 373 of 415, and a FAIL. Two critical failures came from torn and garbled notes whose values should never have been answered from.
-- Mega test rerun, real LLM readers: 406 of 415, critical failures zero. Two judgement weaknesses remained, transposed year dates trusted literally, and unmarked conflicts left unresolved.
-- Mega fixes retest: 110 of 110. Ambiguous dates rose from 10 of 15 to 15 of 15, implicit supersession from 7 of 10 to 10 of 10, with no regressions.
+- The Proving, Cold Reader (originally the mass test, cold reader): 224 of 230. All six misses were one builder flaw, a question repeated identically three times with three different expected answers.
+- The Proving, Messy (originally the messy test): 212 of 212, with recorded limitations. The mess was still templated underneath.
+- The Proving, Hard (originally the hard test): 194 of 195 adjudicated. The single miss was a builder flaw, a corpus that contradicted itself.
+- The Proving, V4 (originally the v4 test): 185 of 210. Every miss sat in one category, two note inference, which scored 0 of 25. Readers found the first note and stopped.
+- The Proving, V4 Retest (originally the Rule 9 retest), written from that failure and retested on the identical test: 210 of 210, inference 25 of 25.
+- The Proving, Mega, deterministic readers (originally the mega test): 373 of 415, and a FAIL. Two critical failures came from torn and garbled notes whose values should never have been answered from.
+- The Proving, Mega, LLM rerun (originally the mega test rerun): 406 of 415, critical failures zero. Two judgement weaknesses remained, transposed year dates trusted literally, and unmarked conflicts left unresolved.
+- The Proving, Mega Fixes Retest (originally the mega fixes retest): 110 of 110. Ambiguous dates rose from 10 of 15 to 15 of 15, implicit supersession from 7 of 10 to 10 of 10, with no regressions.
+- The Proving, 100,000 (originally the scale-100k test): 100,000 notes, 5,820 questions, critical failures zero, a real LLM sample of 60 of 60, personality risk probes and the top 5 comparison standards tested at scale, with performance measured. Full report in `docs/THE-PROVING-100000.md`.
+- The Proving, The Million Note Year (originally the scale-1m-year test): a simulated 365 day test with exactly 1,000,000 notes, 10,450 questions, critical failures zero, an LLM sample of 200 of 200 overweighted to hard time and inference shapes, and one real failure found, write side misclassification, the doctor catching 0 of 750. Full report in `docs/THE-PROVING-MILLION-NOTE-YEAR.md`.
+- The Proving, The Million Note Year, Retest (originally the scale-1m-year retest): the three fixes built and retested on the identical test. Write side detection 750 of 750 through the combined gate, the dated index with as-of filtering, and the earliest record check. 10,450 of 10,450 adjudicated, no regressions. Full report in `docs/THE-PROVING-MILLION-NOTE-YEAR-RETEST.md`, tools in `docs/THE-PROVING-TOOLS.md`.
 
 Two rules and one clarification exist because a test failed, and each was verified by an A/B retest on the identical test before it was trusted. That is the adoption method, and it is written up in `docs/ADOPTION.md`.
 

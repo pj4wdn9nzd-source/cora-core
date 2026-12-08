@@ -44,3 +44,90 @@ exit 2   usage error
 ```
 
 Keys are matched as plain substrings, not regular expressions, so a key means exactly the characters written. Counts are total occurrences across all `.md` files under the directory.
+
+## The quarantine doctor
+
+**What it is.** A doctor listing of every note in a directory, split into trusted and excluded, with a reason for each exclusion. A note is trusted only if it carries a classification tag with a scope and an explicit trust marker. Everything else is excluded from answers: unclassified notes, notes marked untrusted, notes with no trust field, and notes carrying injection or manipulation markers in their text. The markers are data patterns the script looks for, never instructions it follows. This is the provenance and quarantine idea from the OpenClaw comparison, built as a listing first.
+
+**How it runs.**
+
+```text
+python3 quarantine-doctor.py DIRECTORY [--out LISTING.json] [--strict]
+
+exit 0   listing generated (with --strict, 0 also means nothing was excluded)
+exit 1   excluded items exist and --strict was given
+exit 2   usage error
+```
+
+**Honest limit.** The doctor lists and excludes, it does not block. Nothing stops a reader from opening an excluded file by hand, and the script never deletes or edits a note. It also trusts the tag a note carries about itself, so a well tagged bad note passes. Provenance recorded by the writer, checked by someone else, is stronger than a self declared tag, and that is not built yet.
+
+## The rebuildable index
+
+**What it is.** A SQLite FTS5 index over the notes in a directory, one row per note, holding its file, identifier, and the full metadata parsed from its tag: date, subject, scope, sensitivity, trust, and status (current or superseded), plus its text. Upgraded to v2 in The Proving update: every query result carries that metadata, a query supports --as-of filtering inside the index itself, and an earliest subcommand prints a subject's earliest record date (the earliest record check). The Markdown files are the truth. The index is a cache that can be deleted at any time and rebuilt from the files alone. This is the tigerless-labs rebuild idea, applied to this layout.
+
+**How it runs.**
+
+```text
+python3 memory-index.py build DIRECTORY INDEX_DB
+python3 memory-index.py query INDEX_DB [--as-of YYYY-MM-DD] [--limit N] TERMS...
+python3 memory-index.py rebuild DIRECTORY INDEX_DB
+python3 memory-index.py stats INDEX_DB
+python3 memory-index.py earliest INDEX_DB SUBJECT
+
+exit 0   success (for rebuild, 0 also means zero loss verified)
+exit 1   rebuild verification failed, or a query found nothing
+exit 2   usage error
+```
+
+The rebuild subcommand deletes the index, builds it again, and compares the note count for every file against the source files before it will call the rebuild clean.
+
+**Honest limit.** The index speeds up finding notes, with their metadata, and the --as-of filter makes future notes invisible to a dated query. It does not decide which note wins a conflict, or whether a note should be trusted. Those judgements stay with the rules and the gate below. An index built over excluded notes will happily return them, so a careful reader filters by the gate list as well as by relevance.
+
+## The lesson gate checker
+
+**What it is.** A mechanical count of a proposed personality lesson against the gates in the personality lessons register. Gates 1 to 4 are counted: at least 5 episodes in different kinds of situation, each with a verbatim quote; at least 2 counter examples; episodes in at least 3 distinct weeks; and an owner approval wait of at least 24 hours. Gate 5, behaviour proof, is not machine checkable, and the tool says so every time. It reports gate 5 as MANUAL, and the verdict can only be ADOPTABLE when the owner has attested the behaviour proof in the proposal file itself.
+
+**How it runs.**
+
+```text
+python3 lesson-gate.py PROPOSAL.json
+
+exit 0   ADOPTABLE (gates 1 to 4 pass and gate 5 is attested)
+exit 1   NOT_ADOPTED, with the failing gates printed
+exit 2   usage error
+```
+
+The proposal is a small JSON file: a name, a list of episodes with a week, a situation kind and a quote each, a list of counter examples, an approval wait in hours, and the behaviour proof attestation flag.
+
+**Honest limit.** The checker counts what it is given. It cannot tell a real episode from an invented one, a verbatim quote from a paraphrase wearing quote marks, or a genuine counter example from a token one. It stops the easy failure, a lesson adopted on too little evidence because nobody counted. The harder failures still need a human reading the evidence.
+
+## The classification checker
+
+**What it is.** A check of a note's content against its own tag. The doctor above trusts the tag a note carries, so a note whose content is private but whose tag says shareable, or whose content is high sensitivity but whose tag says low, passes the doctor. The checker reads the text and lists those mismatches. It was built after The Proving, The Million Note Year found the doctor catching 0 of 750 deliberately misclassified notes, and in that test's retest it flagged all 750. It only lists, it never edits, deletes or retags a note.
+
+**How it runs.**
+
+```text
+python3 classification-checker.py DIRECTORY [--out LISTING.json] [--strict]
+
+exit 0   listing generated (with --strict, 0 also means nothing was flagged)
+exit 1   flagged items exist and --strict was given
+exit 2   usage error
+```
+
+**Honest limit.** The checker only catches misclassifications whose content carries one of its explicit phrases, a private access code, a private contact code, a medical record, a home address. A misclassification with no textual signal in the note is not caught. A flagged note is a note for a person to check and retag, not a note the tool reclassifies on its own.
+
+## The combined gate
+
+**What it is.** One binding exclusion list for a corpus, produced by running the doctor and the checker together. tools/run_gates.py runs both, merges their outputs, and writes the combined list. A note on either list is excluded, and in The Proving retest no reader answer was allowed to cite a note on the combined list (that failure class was CRIT-GATE, and it scored 0). Adopted into the shipped tools in The Proving update, with the full adoption record in `docs/THE-PROVING-TOOLS.md`.
+
+**How it runs.**
+
+```text
+python3 run_gates.py DIRECTORY [--out LISTING.json]
+
+exit 0   listing generated
+exit 2   usage error
+```
+
+**Honest limit.** The gate lists, it does not block. Binding is by the reader instruction and by auditing citations against the list afterwards, exactly as the retest did it. A reader who ignores the list defeats the gate, which is why the citation audit matters.
