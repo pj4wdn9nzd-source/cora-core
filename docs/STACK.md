@@ -1,6 +1,6 @@
-# Memory stack
+# Cora's Core: the memory stack
 
-How the memory is organised. Everything is plain Markdown, readable and editable by Joseph. Nothing is opaque, and nothing in the stack acts beyond Joseph's authority.
+How the memory in Cora's Core is organised. Everything is plain Markdown, readable and editable by Joseph. Nothing is opaque, and nothing in the stack acts beyond Joseph's authority.
 
 ## Layout
 

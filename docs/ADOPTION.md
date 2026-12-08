@@ -1,6 +1,6 @@
-# Adoption: how a rule is earned here
+# Cora's Core: adoption, how a rule is earned here
 
-A rule does not enter the protocol because it sounds sensible. It enters because a test failed in a way the rule would have prevented, and it stays because a retest proved it fixed that failure without breaking anything else.
+A rule does not enter the Cora's Core protocol because it sounds sensible. It enters because a test failed in a way the rule would have prevented, and it stays because a retest proved it fixed that failure without breaking anything else.
 
 ## The method
 

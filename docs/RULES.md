@@ -1,6 +1,6 @@
-# The ten rules
+# Cora's Core: the ten rules
 
-The protocol for memory handling. In force since the method became primary for memory handling on 8 December 2026. First audit 31 December 2026. An instruction from Joseph in a message beats these rules for that task.
+The protocol for memory handling in Cora's Core. In force since the method became primary for memory handling on 8 December 2026. First audit 31 December 2026. An instruction from Joseph in a message beats these rules for that task.
 
 ## Rule 1. Beat sized notes
 

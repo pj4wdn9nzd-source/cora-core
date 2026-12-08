@@ -1,6 +1,6 @@
-# Note formats
+# Cora's Core: note formats
 
-The shapes the records take. Every example on this page is synthetic: invented people, invented facts, written to show the format and nothing else.
+The shapes the records in Cora's Core take. Every example on this page is synthetic: invented people, invented facts, written to show the format and nothing else.
 
 ## Tagged note
 

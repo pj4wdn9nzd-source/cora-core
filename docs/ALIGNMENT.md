@@ -1,6 +1,6 @@
-# Alignment synthesis: guidance, never evidence
+# Cora's Core: alignment synthesis, guidance, never evidence
 
-Why the stack treats its own background synthesis as an untrusted input, and the check that keeps that ruling true.
+Why the Cora's Core stack treats its own background synthesis as an untrusted input, and the check that keeps that ruling true.
 
 ## The derived summary problem
 

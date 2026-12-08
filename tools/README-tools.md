@@ -1,6 +1,6 @@
-# Tools and procedures
+# Cora's Core: tools and procedures
 
-An honest description before anything else: most of what this folder represents is procedure, not platform. The checks below are small scripts and fixed routines run locally by the agent, logged by hand in the protocol file. There is no shipped product, no hook that blocks a bad write, and no automation that runs while nobody is looking. What exists is a short list of checks, run on a schedule, whose results are written down whether they pass or fail.
+An honest description before anything else: most of what this folder of Cora's Core represents is procedure, not platform. The checks below are small scripts and fixed routines run locally by the agent, logged by hand in the protocol file. There is no shipped product, no hook that blocks a bad write, and no automation that runs while nobody is looking. What exists is a short list of checks, run on a schedule, whose results are written down whether they pass or fail.
 
 ## The manifest skim
 

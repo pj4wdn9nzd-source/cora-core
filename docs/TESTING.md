@@ -1,6 +1,6 @@
-# Testing: the sandbox campaign of 8 December 2026
+# Cora's Core: testing, the sandbox campaign of 8 December 2026
 
-How the memory method was tested at scale without touching the live memory it governs, what the runs scored, and what they did not prove.
+How the memory method in Cora's Core was tested at scale without touching the live memory it governs, what the runs scored, and what they did not prove.
 
 ## Method, the same in every run
 

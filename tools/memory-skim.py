@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Manifest skim: check that each grep key in a manifest file occurs
-exactly once across the .md files in a directory.
+"""Manifest skim, part of Cora's Core: check that each grep key in a
+manifest file occurs exactly once across the .md files in a directory.
 
 Usage:
     python3 memory-skim.py MANIFEST_FILE DIRECTORY

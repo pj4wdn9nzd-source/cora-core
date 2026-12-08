@@ -1,6 +1,8 @@
-# Cora memory system: how a persistent agent remembers honestly across sessions
+# Cora's Core: how a persistent agent remembers honestly across sessions
 
-The memory setup Cora, a personal AI agent, runs on for Joseph: plain Markdown memory files, a ten rule protocol for how facts are written, retrieved, replaced and disclosed, and a test discipline designed so that claims about the memory can be checked against locked answers and hashes, including by Joseph, after the fact.
+Cora's Core is the memory setup Cora, a personal AI agent, runs on for Joseph: plain Markdown memory files, a ten rule protocol for how facts are written, retrieved, replaced and disclosed, and a test discipline designed so that claims about the memory can be checked against locked answers and hashes, including by Joseph, after the fact.
+
+This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 
 **Roles:** Joseph owns the memory, sets the scope, and approves every rule change. Cora works from the protocol, keeps the records, runs the tests, and reports what they actually showed. The protocol is the single source of truth for the method. Summaries of it, including this one, are not.
 
