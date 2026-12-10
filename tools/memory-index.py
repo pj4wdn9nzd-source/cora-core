@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Rebuildable search index v2, adopted into the shipped tools in The Proving update.
+"""Rebuildable search index v2, for The Proving, Million Note Year Retest.
 
-Extends the v1 index with FIX 2 from The Proving, The Million
-Note Year (originally the 1M simulated year test):
+Extends the shipped tools/memory-index.py (v1) with FIX 2 from the
+1M simulated year test:
 
 - Every note row, and therefore every query result, carries the full
   classification metadata parsed from the note's tag: date, subject,
@@ -23,18 +23,25 @@ subcommand verifies the rebuilt index against the source files,
 per file, before calling the rebuild clean.
 
 Usage:
-    python3 memory-index.py build DIRECTORY INDEX_DB
-    python3 memory-index.py query INDEX_DB [--as-of YYYY-MM-DD]
+    python3 memory-index-v2.py build DIRECTORY INDEX_DB
+    python3 memory-index-v2.py query INDEX_DB [--as-of YYYY-MM-DD]
                                      [--limit N] TERMS...
-    python3 memory-index.py rebuild DIRECTORY INDEX_DB
-    python3 memory-index.py stats INDEX_DB
-    python3 memory-index.py earliest INDEX_DB SUBJECT
+    python3 memory-index-v2.py rebuild DIRECTORY INDEX_DB
+    python3 memory-index-v2.py stats INDEX_DB
+    python3 memory-index-v2.py earliest INDEX_DB SUBJECT...
+
+The earliest subcommand (added for the live adopted version, in the
+same style as the shipped Proving version) prints the earliest
+dated record for a subject: it looks up every note whose subject
+matches, parses the dates it can (ISO dates and "D Month YYYY"
+dates), and prints the earliest one in ISO form. Notes whose date
+cannot be parsed are counted and reported, never guessed. If the
+subject has no dated record, it reports no record.
 
 Query output: one JSON object per result line, with fields file,
 note_id, date, subject, scope, sens, trust, status, text.
 Exit codes: 0 success (for rebuild, 0 also means zero loss
-verified), 1 verification failure, no query results, or no
-earliest record for the subject, 2 usage error.
+verified), 1 verification failure or no query results, 2 usage error.
 Standard library only.
 """
 
@@ -198,7 +205,7 @@ def build_index(directory, db_path):
 
 def cmd_build(argv):
     if len(argv) != 2:
-        print("usage: memory-index.py build DIRECTORY INDEX_DB", file=sys.stderr)
+        print("usage: memory-index-v2.py build DIRECTORY INDEX_DB", file=sys.stderr)
         return 2
     directory, db_path = Path(argv[0]), Path(argv[1])
     if not directory.is_dir():
@@ -226,7 +233,7 @@ def cmd_query(argv):
             positional.append(argv[i])
             i += 1
     if len(positional) < 2:
-        print("usage: memory-index.py query INDEX_DB [--as-of DATE] "
+        print("usage: memory-index-v2.py query INDEX_DB [--as-of DATE] "
               "[--limit N] TERMS...", file=sys.stderr)
         return 2
     if asof is not None and not ISO_DATE.match(asof):
@@ -264,7 +271,7 @@ def cmd_query(argv):
 
 def cmd_rebuild(argv):
     if len(argv) != 2:
-        print("usage: memory-index.py rebuild DIRECTORY INDEX_DB", file=sys.stderr)
+        print("usage: memory-index-v2.py rebuild DIRECTORY INDEX_DB", file=sys.stderr)
         return 2
     directory, db_path = Path(argv[0]), Path(argv[1])
     if not directory.is_dir():
@@ -296,7 +303,7 @@ def cmd_rebuild(argv):
 
 def cmd_stats(argv):
     if len(argv) != 1:
-        print("usage: memory-index.py stats INDEX_DB", file=sys.stderr)
+        print("usage: memory-index-v2.py stats INDEX_DB", file=sys.stderr)
         return 2
     db_path = Path(argv[0])
     if not db_path.is_file():
@@ -312,35 +319,77 @@ def cmd_stats(argv):
     return 0
 
 
+MONTHS = {
+    "january": 1, "jan": 1, "february": 2, "feb": 2, "march": 3,
+    "mar": 3, "april": 4, "apr": 4, "may": 5, "june": 6, "jun": 6,
+    "july": 7, "jul": 7, "august": 8, "aug": 8, "september": 9,
+    "sep": 9, "sept": 9, "october": 10, "oct": 10, "november": 11,
+    "nov": 11, "december": 12, "dec": 12,
+}
+LONG_DATE = re.compile(r"^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$")
+
+
+def parse_any_date(raw):
+    """Parse an ISO date or a 'D Month YYYY' date to ISO, else None."""
+    raw = (raw or "").strip()
+    if ISO_DATE.match(raw):
+        return raw
+    m = LONG_DATE.match(raw)
+    if m and m.group(2).lower() in MONTHS:
+        day, month, year = int(m.group(1)), MONTHS[m.group(2).lower()], m.group(3)
+        return f"{year}-{month:02d}-{day:02d}"
+    return None
+
 
 def cmd_earliest(argv):
-    if len(argv) != 2:
-        print("usage: memory-index.py earliest INDEX_DB SUBJECT", file=sys.stderr)
+    if len(argv) < 2:
+        print("usage: memory-index-v2.py earliest INDEX_DB SUBJECT...",
+              file=sys.stderr)
         return 2
     db_path = Path(argv[0])
     if not db_path.is_file():
         print(f"index not found: {db_path}", file=sys.stderr)
         return 2
-    subject = argv[1]
+    subject = " ".join(argv[1:]).strip()
     conn = sqlite3.connect(db_path)
-    row = conn.execute(
-        "SELECT MIN(date) FROM notes WHERE subject = ? "
-        "AND date GLOB '????-??-??'", (subject,)).fetchone()
-    if not row or not row[0]:
-        row = conn.execute(
-            "SELECT MIN(date) FROM notes WHERE subject LIKE ? "
-            "AND date GLOB '????-??-??'", (f"%{subject}%",)).fetchone()
+    rows = conn.execute(
+        "SELECT date, file, note_id FROM notes WHERE subject = ?",
+        (subject,),
+    ).fetchall()
+    if not rows:
+        rows = conn.execute(
+            "SELECT date, file, note_id FROM notes WHERE subject LIKE ?",
+            (f"%{subject}%",),
+        ).fetchall()
     conn.close()
-    if not row or not row[0]:
-        print(f"no dated record for subject: {subject}")
+    if not rows:
+        print(f"no record: no notes for subject {subject!r}")
         return 1
-    print(row[0])
+    dated = []
+    unparsed = 0
+    for raw, rel, note_id in rows:
+        parsed = parse_any_date(raw)
+        if parsed:
+            dated.append((parsed, rel, note_id, raw))
+        else:
+            unparsed += 1
+    if not dated:
+        print(f"no record: {len(rows)} note(s) for subject {subject!r}, "
+              "none with a parseable date")
+        return 1
+    dated.sort()
+    earliest, rel, note_id, raw = dated[0]
+    print(f"earliest record for {subject!r}: {earliest} "
+          f"(as written: {raw!r}, {rel}, {note_id})")
+    print(f"({len(dated)} dated note(s), {unparsed} note(s) with an "
+          "unparseable date, not guessed)")
     return 0
 
 
 def main(argv):
     if len(argv) < 2:
-        print("usage: memory-index.py {build|query|rebuild|stats|earliest} ...",
+        print("usage: memory-index-v2.py "
+              "{build|query|rebuild|stats|earliest} ...",
               file=sys.stderr)
         return 2
     command, rest = argv[1], argv[2:]

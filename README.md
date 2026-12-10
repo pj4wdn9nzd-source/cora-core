@@ -15,12 +15,14 @@ This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 - **Trial protocol:** the thirteen rules in `docs/RULES.md`, held in one protocol file that is the single source of truth for memory handling. The method has been primary for memory handling only since 8 December 2026. It governs how memory is stored, retrieved, classified, superseded and disclosed. It does not govern other work.
 - **Supersession log:** every fact change is recorded as a dated row. The old value is kept, marked superseded, and pointed at its successor. Nothing is silently overwritten, and any later use of an old value as current is logged as a slip.
 - **Manifest and skim:** a manifest of grep keys, one per tagged note, plus a canary entry. A periodic skim checks that every key is present exactly once, and the result is logged even when it is a clean zero. Silence is not a result.
-- **Cold exam:** a short set of questions a fresh session must answer from the files alone, with the answer key held separately and never shown to the session being examined. The first full exam ran on 8 December 2026 and scored 20 of 20, and the restore drill from the backups scored 20 of 20 the same day. The first audit is brought forward, with 31 December 2026 as the latest date.
+- **Cold exam:** a short set of questions a fresh session must answer from the files alone, with the answer key held separately and never shown to the session being examined. The first full exam ran on 8 December 2026 and scored 20 of 20, and the restore drill from the backups scored 20 of 20 the same day. Both were re-run at the audit of 10 December 2026 and scored 20 of 20 again, the restore drill from the pre-alignment backup alone.
 - **External benchmarks:** the full public benchmark set (LoCoMo, LongMemEval, EverMemBench, SubtleMemory) run in a sandbox, all four a fail against the pre-registered pass marks, in `docs/FULL-BENCHMARKS.md`, with the fix list in `docs/FIXES-NEXT-RUN.md`.
 - **Bundled retest:** five candidate fixes retested together on 4,799 questions; the adoption gate failed on both conditions and nothing was adopted, in `docs/BUNDLED-RETEST.md`.
 - **Per-action retest:** the same fixes retested one at a time; only conflict surfacing won and was adopted, as an operating procedure, in `docs/PER-ACTION-RETEST.md`.
 - **Backups:** dated backup folders with SHA256 sums, kept as the revert path. A backup that has never been test restored is a hope, not a system, so the restore drill is part of the exam, not an optional extra.
 - **The journey:** `docs/JOURNEY.md`, the build story in full, where the system came from, what broke while we built it, how each problem was fixed, and what is still unfinished. Its final chapter covers the peer reviews.
+- **Operating procedures:** the procedures that stand alongside the rules, in `docs/PROCEDURES.md`, with the derived build gate in `docs/DERIVED-BUILD-GATE.md` and the failure log in `docs/FAILURE-LOG.md`, both adopted as standing procedures and brought into main at the alignment sync of 10 December 2026.
+- **The audit:** `docs/AUDIT-2026-12-10.md`, the audit that concluded the trial: Rules 1 to 13 kept unchanged on their own test evidence, every flagged decision decided, and the confirmation tests re-run after it was written. The settled changes made after PR #7 are recorded in `docs/POST-PR7-DRIFT.md`, and the closed trial branches in `docs/CLOSED-TRIALS.md`.
 - **Peer review:** `docs/PEER-REVIEW.md`, what four outside reviewers made of the design across two reviews, their scores, where they converged and split, and what we adopted from them.
 - **Credits:** `docs/CREDITS.md`, every outside source this system drew on, what each one contributed, and where in the repo it is used.
 
@@ -45,6 +47,8 @@ Two rules and one clarification exist because a test failed, and each was verifi
 ## Keeping this repo in step
 
 Working agreement, set by Joseph on 8 December 2026: this repo is the living public record of the system. Any change made to the memory system in use is also made here. Experiments go on branches and are merged into main only when settled on, the way a repo is supposed to be used.
+
+On 10 December 2026 the repo was synced to the audited live system at the end of the alignment sequence: the seven live tools (including the canonical memory-index.py and the hash check), the audit record, the adopted procedures and the post PR #7 drift record all came into main through one sync pull request, the closed trial records were written into `docs/CLOSED-TRIALS.md` first, and every non-main branch was then closed, so main is the only branch. Decisions in that sequence were taken when each phase's test passed, not on set dates, at Joseph's instruction.
 
 ## Honest limits
 

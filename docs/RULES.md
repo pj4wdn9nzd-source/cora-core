@@ -1,6 +1,6 @@
 # Cora's Core: the thirteen rules
 
-The protocol for memory handling in Cora's Core. In force since the method became primary for memory handling on 8 December 2026. The first audit is brought forward, to run as soon as the remaining gap checks are ready, with 31 December 2026 as the latest date, not a fixed wall. An instruction from Joseph in a message beats these rules for that task.
+The protocol for memory handling in Cora's Core. In force since the method became primary for memory handling on 8 December 2026. Audited on 10 December 2026: all thirteen rules kept unchanged, 0 changed, 0 dropped, each on its own test evidence, in `docs/AUDIT-2026-12-10.md`. No set date gates a decision under this protocol; decisions happen in sequence when their evidence is ready. An instruction from Joseph in a message beats these rules for that task.
 
 ## Rule 1. Beat sized notes
 
