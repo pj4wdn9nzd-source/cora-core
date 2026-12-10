@@ -30,10 +30,22 @@ Adopted at the audit of 10 December 2026. The weekly skim's doctor listing (see 
 
 Adopted at the audit of 10 December 2026, for memory and alignment work. When all of something is asked for, or a job's plan lists items, the whole set is enumerated and each item is dealt with, or named with the reason it was not. The narrow form governs completeness of reporting, not retrieval, and does not override Rule 3. A stronger retrieval sweep version of this idea was tested in the sandbox programme and did not win its treatment, so it was not adopted; only conflict surfacing won its isolated retest, and it is recorded in `docs/RULES.md`.
 
-## The five guards
+## The guards
 
 Adopted 10 December 2026, after the maximum stress test, and written up in full in `docs/GUARDS.md`. The guards are operating procedures that enforce protections the rules and earlier procedures already stated, at the moment of risk: a startup load guard (the session checks its loaded core against disk and reads the protocol before its first memory dependent act), a scope guard (recipients named first, every note checked against them, private or unclassified material refused, every outbound check logged; this is the enforcement form of the outbound gate this document's predecessors created), a damaged note guard (a torn or garbled note is met with abstention and a flag, never with a fragment presented as fact), count and false premise answer shapes, and a lesson gate procedure (adoption is judged only through the lessons register in full or the shipped lesson gate tool, never from memory). Rules 1 to 13 are unchanged by the guards. The test that produced them, and the retest that proved them, are in `docs/STRESS-TEST-2026-12-10.md` and runs 18 and 19 of `docs/TESTING.md`.
 
 ## The synthesis retirement, recorded as a decision
 
 The derived alignment synthesis described in `docs/ALIGNMENT.md` was retired as a source on 9 December 2026, and the retirement was confirmed at the audit of 10 December 2026. It is not followed as guidance and is never cited as evidence; the protocol, the core file and the topic files supersede it wherever they differ. The file itself is outside this repo and outside the files the agent controls: it regenerates on its own schedule, and no stop to that regeneration is claimed. The retirement is a ruling about how the file is treated, recorded here so the ruling survives even though the file does.
+
+## Validity windows and the version 3 index
+
+Live from 10 December 2026. A note may carry `valid_from` and `superseded_at` ISO dates in its tag. Stamps come only from tag dates, effective dates stated in the note, supersession log rows and supersedes pointers, never guessed. Missing, partial or expiry dates are left without a window and listed. `tools/memory-index-v3.py` returns current notes only by default; an as-of query returns notes whose window covers that date and marks superseded returns with their window. Unwindowed notes behave as in version 2, which stays as the fallback. The weekly Monday skim and gate routine rebuilds the index with version 3. No automatic runtime hook is claimed. Full evidence is in `docs/SINCE-PR9-2026-12-10.md`.
+
+## Consolidation: proposal only, not installed
+
+A read only consolidation pass may propose duplicates, conflicts, expired facts, size watch items, classification gaps, superseded notes still surfacing and broken pointers. It never applies a proposal automatically. The first build failed its manual comparison bar and was not installed. The rebuild passed its planted and comparison bars and completed Shadow Run 1 of 4; Shadow Runs 2 to 4 are still owed, so it is still not a live tool and not part of the weekly run. Specific proposals are applied only when the owner approves that document, with preservation before shortening and manifest, index and log reconciliation in the same job.
+
+## Guard 6 and the hybrid retrieval decision
+
+Guard 6, heard not seen, is in `docs/GUARDS.md`. Hybrid word plus embedding retrieval was tested locally and closed NO GO LIVE on 10 December 2026 because it missed locked go live bars, despite winning a reworded question set and leaking nothing. Nothing was installed. Live retrieval is version 3 word search with windows.

@@ -151,3 +151,17 @@ exit 2   usage error
 ```
 
 **Honest limit.** The gate lists, it does not block. Binding is by the reader instruction and by auditing citations against the list afterwards, exactly as the retest did it. A reader who ignores the list defeats the gate, which is why the citation audit matters.
+
+## memory-index-v3.py
+
+The live rebuildable FTS5 index from 10 December 2026, the eighth shipped Python tool, byte identical to the live copy at this sync. Derived from `memory-index.py`, which stays untouched as the fallback. Notes may carry `valid_from` and `superseded_at` ISO dates. A normal query returns current notes only. `query --as-of YYYY-MM-DD` returns notes whose window covers that date, marking a returned superseded note with its window. Notes with no window behave exactly as in version 2, including exclusion of dateless notes from as-of queries. Windows are date granular; times in note texts decide inside a day. The Markdown files are the truth and the index is a cache that can be deleted and rebuilt.
+
+```text
+python3 memory-index-v3.py build DIRECTORY INDEX_DB
+python3 memory-index-v3.py query INDEX_DB [--as-of YYYY-MM-DD] [--limit N] TERMS...
+python3 memory-index-v3.py rebuild DIRECTORY INDEX_DB
+python3 memory-index-v3.py stats INDEX_DB
+python3 memory-index-v3.py earliest INDEX_DB SUBJECT
+```
+
+Not shipped as live tools: the consolidation pass, still in shadow testing, and the hybrid retrieval prototype, closed NO GO LIVE. See `docs/SINCE-PR9-2026-12-10.md`.
