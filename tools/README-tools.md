@@ -46,15 +46,22 @@ exit 1   one or more files differ from the baseline, each named in the output an
 A small Python 3 script, standard library only, that performs the key check in step 1 of the skim.
 
 ```text
-python3 memory-skim.py MANIFEST_FILE DIRECTORY
+python3 memory-skim.py MANIFEST_FILE DIRECTORY [--check-note-count]
 
-MANIFEST_FILE   one grep key per line, blank lines and lines starting with # are ignored
+MANIFEST_FILE   the manifest to read keys from, in either format below
 DIRECTORY       searched recursively for .md files
+--check-note-count
+                also compare the number of tagged notes in the directory
+                with the number of non-canary keys the manifest declares,
+                so undeclared additions are detected as well as missing keys
 
-exit 0   every key occurs exactly once
-exit 1   one or more keys missing or duplicated, each printed with its count
+exit 0   every key occurs exactly once, and the note count matches if checked
+exit 1   one or more keys missing or duplicated, each printed with its count,
+         or a note count mismatch under --check-note-count
 exit 2   usage error
 ```
+
+**Manifest formats.** Two formats are supported, and the distinction matters. In the key table format (the live manifest), keys are extracted only from the key table's cells: headings, narrative prose and bullet lines are never treated as keys. In the plain format, for synthetic manifests, one key per line, with blank lines and lines starting with # ignored. A standalone canary line is a key in both formats and is checked separately from the topic keys. The format handling was fixed on 10 December 2026, after the maximum stress test ran the shipped script against the narrative manifest and it reported 165 of 166 problem keys, every prose line misread as a key. After the fix, the live skim is clean (153 of 153 keys exactly once, note count 153 against 153), and sandbox tests confirm the fixed script catches a planted missing key and, under `--check-note-count`, a planted undeclared note, while the plain format still runs clean.
 
 Keys are matched as plain substrings, not regular expressions, so a key means exactly the characters written. Counts are total occurrences across all `.md` files under the directory.
 
