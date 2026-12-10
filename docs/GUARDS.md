@@ -92,3 +92,7 @@ These are answer shape fixes, not new memory rules. Two fixed shapes:
 ## Status
 
 All six guards are adopted operating procedures for memory handling, recorded by dated amendments in the live protocol file, which remains the single source of truth. This document is the public record of their wording. The proof retest and the housekeeping that came with adoption (the skim tool fix, the refreshed hash baseline, the core trim) are written up in `docs/STRESS-TEST-2026-12-10.md`.
+
+## Related write-time gate, not a seventh guard
+
+The core ceiling adopted on 10 December 2026 is recorded in `docs/PROCEDURES.md`, with its tool at `tools/core-gate.py`. It is not renumbered into the guards above. In short: a hard 13,000 byte ceiling on the always-loaded core, checked before and after every core edit, with the complete proposed file validated and any necessary addition offset in the same edit. Because a direct write can bypass the tool, a 60 second polling hook detects an over-ceiling core and wakes maintenance. That detection was tested with a live direct bypass to 13,516 bytes, then the file was restored exactly and the hook left enabled.

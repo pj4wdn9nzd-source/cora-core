@@ -165,3 +165,25 @@ python3 memory-index-v3.py earliest INDEX_DB SUBJECT
 ```
 
 Not shipped as live tools: the consolidation pass, still in shadow testing, and the hybrid retrieval prototype, closed NO GO LIVE. See `docs/SINCE-PR9-2026-12-10.md`.
+
+## core-gate.py, the write-time core size gate
+
+**What it is.** A small Python 3 script, standard library only, that gives the always-loaded core file a hard operating ceiling of 13,000 bytes, well below the 19,500 byte warning line. Project detail, build status, changing counts and hashes belong in topic files or the protocol file, never in core. A necessary core addition must be offset in the same edit, after anything shortened has been preserved verbatim first, so the result is at or under the ceiling.
+
+**How it runs.**
+
+```text
+python3 core-gate.py check [FILE]
+python3 core-gate.py propose BEFORE AFTER
+python3 core-gate.py apply PROPOSED [TARGET] [--expect-sha256 HASH]
+
+exit 0   pass
+exit 1   rejected
+exit 2   usage or file error
+```
+
+Check runs before any core edit and again after writing. Propose validates the complete proposed file, not just the new lines, and reports the net change. Apply validates first, can refuse if the target changed since it was read, and leaves the target unchanged on rejection.
+
+**Recorded tests, 10 December 2026.** The current core at 10,986 bytes passed. A 13,488 byte proposal was rejected. An innocent addition of 101 bytes taking the file to 13,051 bytes was rejected. The same need, offset in the same edit to 11,048 bytes, passed. Applying an over-ceiling proposal left the target unchanged.
+
+**Honest limit.** A direct write that never calls this tool can bypass it. The live setup pairs it with a polling hook that checks every 60 seconds, detects an over-ceiling core, and wakes maintenance. That was tested too: a live direct bypass to 13,516 bytes made the hook dry-run decision wake, the file was then restored exactly, and the hook was left enabled. Detection after a bypass is not prevention, and this document does not claim otherwise.

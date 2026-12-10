@@ -49,3 +49,9 @@ A read only consolidation pass may propose duplicates, conflicts, expired facts,
 ## Guard 6 and the hybrid retrieval decision
 
 Guard 6, heard not seen, is in `docs/GUARDS.md`. Hybrid word plus embedding retrieval was tested locally and closed NO GO LIVE on 10 December 2026 because it missed locked go live bars, despite winning a reworded question set and leaking nothing. Nothing was installed. Live retrieval is version 3 word search with windows.
+
+## The core ceiling
+
+Adopted 10 December 2026. The always-loaded core file has a hard operating ceiling of 13,000 bytes. Project detail, build status, changing counts and hashes go in topic files or the protocol file, never core. Before any core edit, run the check in `tools/core-gate.py` and validate the complete proposed file with its propose command. If it rejects, do not write it. Preserve anything shortened verbatim first, and offset any necessary core addition in the same edit so the result is at or under 13,000 bytes. After writing, run the check again.
+
+A direct write can bypass a tool it never calls, so a polling hook checks every 60 seconds and wakes maintenance if the core is over the ceiling. Tests on 10 December 2026: 10,986 bytes passed, 13,488 bytes was rejected, an innocent plus 101 bytes to 13,051 was rejected, an offset edit at 11,048 passed, applying an over-ceiling proposal left the target unchanged, and a live direct bypass to 13,516 bytes made the hook dry-run decision wake before the file was restored exactly. The hook is enabled. Detail: `tools/README-tools.md`.
