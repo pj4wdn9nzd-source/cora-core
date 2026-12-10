@@ -24,7 +24,26 @@ The fixture in `fixtures/notes/` is invented data only. Thirty tests cover:
 - Combined gate, lesson gate, skim and hash check: a clean case and a deliberate failure for each.
 - Local SQLite machinery cases built inside the tests: a deliberately corrupted index detected and rebuilt from Markdown, multiline and JSON bearing notes, UTF-8 indexing, and a UTF-16BE decode case.
 
-GitHub Actions runs the same command on every push and pull request.
+CI is not running yet. The GitHub App used to push this branch cannot write workflow files, and the push of `.github/workflows/tests.yml` was refused with a 403. The intended workflow, to be added by the repository owner, is:
+
+```yaml
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unittest suite
+        run: python3 -m unittest discover -s tests -v
+```
+
+Until that file is in the repository and a run has completed, no CI result is claimed.
 
 ## Blind spots, shown rather than hidden
 
