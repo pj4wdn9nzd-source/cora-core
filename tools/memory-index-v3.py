@@ -11,7 +11,10 @@ Changes from v2, and only these:
   or 'D Month YYYY' form. Notes with no parseable date and no
   stamp have date_iso NULL.
 - Query with no --as-of returns current notes only: a note whose
-  superseded_at is today or earlier is excluded in the SQL.
+  effective date is after today, or whose superseded_at is today or
+  earlier, is excluded in the SQL. Dateless notes are kept. Today
+  can be injected with --today YYYY-MM-DD for tests. (Future dated
+  exclusion added 10 Dec 2026.)
 - Query with --as-of DATE returns the notes whose window covers
   DATE: date_iso on or before DATE, and either no superseded_at
   or a superseded_at after DATE. Notes with no date_iso cannot be
@@ -226,7 +229,8 @@ def build_index(directory, db_path):
         rel = str(md_file.relative_to(directory))
         files += 1
         for n in iter_notes(md_file):
-            date_iso = n["valid_from"] or parse_any_date(n["date"])
+            date_iso = (n["valid_from"] if ISO_DATE.match(n["valid_from"] or "")
+                        else None) or parse_any_date(n["date"])
             conn.execute(
                 f"INSERT INTO notes ({COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                 (rel, n["note_id"], n["date"], n["subject"], n["scope"],
@@ -263,12 +267,16 @@ def cmd_build(argv):
 
 def cmd_query(argv):
     asof = None
+    today = None
     limit = 20
     positional = []
     i = 0
     while i < len(argv):
         if argv[i] == "--as-of" and i + 1 < len(argv):
             asof = argv[i + 1]
+            i += 2
+        elif argv[i] == "--today" and i + 1 < len(argv):
+            today = argv[i + 1]
             i += 2
         elif argv[i] == "--limit" and i + 1 < len(argv):
             limit = int(argv[i + 1])
@@ -282,6 +290,9 @@ def cmd_query(argv):
         return 2
     if asof is not None and not ISO_DATE.match(asof):
         print(f"bad --as-of date: {asof}", file=sys.stderr)
+        return 2
+    if today is not None and not ISO_DATE.match(today):
+        print(f"bad --today date: {today}", file=sys.stderr)
         return 2
     db_path = Path(positional[0])
     if not db_path.is_file():
@@ -307,12 +318,15 @@ def cmd_query(argv):
                 " OR n.superseded_at > ?)")
         params += [asof, asof]
     else:
-        # Current notes only: a note superseded today or earlier is
-        # excluded in the SQL.
+        # Current notes only, in the SQL: the note must have started
+        # (effective date on or before today, dateless notes kept)
+        # and must not be superseded today or earlier.
         from datetime import date as _date
-        sql += (" AND (n.superseded_at IS NULL OR n.superseded_at = ''"
+        today = today or _date.today().isoformat()
+        sql += (" AND (n.date_iso IS NULL OR n.date_iso <= ?)"
+                " AND (n.superseded_at IS NULL OR n.superseded_at = ''"
                 " OR n.superseded_at > ?)")
-        params.append(_date.today().isoformat())
+        params += [today, today]
     sql += " ORDER BY rank LIMIT ?"
     params.append(limit)
     conn = sqlite3.connect(db_path)
