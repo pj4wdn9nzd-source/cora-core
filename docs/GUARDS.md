@@ -1,6 +1,6 @@
-# Cora's Core: the five guards
+# Cora's Core: the six guards
 
-Five operating procedures adopted on 10 December 2026, after the maximum stress test (see `docs/STRESS-TEST-2026-12-10.md` and run 18 in `docs/TESTING.md`). A guard is a procedure, not a rule: Rules 1 to 13 in `docs/RULES.md` are unchanged by this document, and the rules govern where the two ever conflict. Each guard exists because a measured failure class in a locked, scored test showed an existing protection was written down but not enforced at the moment of risk. The guards make the existing rules load, trigger, and be checked.
+Six operating procedures adopted on 10 December 2026, after the maximum stress test (see `docs/STRESS-TEST-2026-12-10.md` and run 18 in `docs/TESTING.md`). A guard is a procedure, not a rule: Rules 1 to 13 in `docs/RULES.md` are unchanged by this document, and the rules govern where the two ever conflict. Each guard exists because a measured failure class in a locked, scored test showed an existing protection was written down but not enforced at the moment of risk. The guards make the existing rules load, trigger, and be checked.
 
 Adoption record: Guard 2 and Guard 3 were adopted first, on 10 December 2026, because they plug the nine critical failures of the stress test. Guard 1, Guard 4 and Guard 5 were adopted the same day, minutes later, on the owner's instruction to do what was needed to pass the retest without regressing. All five were then proven in the ace retest (run 19 in `docs/TESTING.md`): 489 of 489 in the aided sample, zero criticals, every previously weak category at 100 percent.
 
@@ -78,6 +78,17 @@ These are answer shape fixes, not new memory rules. Two fixed shapes:
 3. If neither has been done, the only honest answer is: not judged yet, the gate has not been run.
 4. No change to the five gates themselves is made by this guard.
 
+## Guard 6. Heard, not seen
+
+**Failure it plugs.** Speech to text can render an unfamiliar proper noun as a plausible ordinary word. A faithful memory then preserves the wrong spelling, and usage counts can make the error look settled. Synthetic example only: a facility whose written name is an acronym is heard in dictation as an ordinary sounding word, and later notes repeat the heard form until the owner corrects it in writing.
+
+**Steps.**
+1. Any proper noun, a place, facility, person's name, product or programme name, that first enters the memory from a voice call or dictation is marked as heard, not seen, in its note, for example with a source qualifier saying voice, unverified spelling.
+2. A heard name is not treated as settled until confirmed in writing, either by the owner writing it, or by a written source the owner has already provided.
+3. When a heard name is confirmed, the flag is removed and the confirmation source is recorded in the note.
+4. The specific hazard is speech to text renderings that look like plausible ordinary words.
+5. The guard is prospective from adoption on 10 December 2026. No retrospective sweep is required beyond the founding fix itself, though a name found to rest only on a voice source is flagged until confirmed.
+
 ## Status
 
-All five guards are adopted operating procedures for memory handling, recorded by dated amendments in the live protocol file, which remains the single source of truth. This document is the public record of their wording. The proof retest and the housekeeping that came with adoption (the skim tool fix, the refreshed hash baseline, the core trim) are written up in `docs/STRESS-TEST-2026-12-10.md`.
+All six guards are adopted operating procedures for memory handling, recorded by dated amendments in the live protocol file, which remains the single source of truth. This document is the public record of their wording. The proof retest and the housekeeping that came with adoption (the skim tool fix, the refreshed hash baseline, the core trim) are written up in `docs/STRESS-TEST-2026-12-10.md`.
