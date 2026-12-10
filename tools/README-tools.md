@@ -165,6 +165,7 @@ python3 memory-index-v3.py earliest INDEX_DB SUBJECT
 ```
 
 Not shipped as live tools: the consolidation pass, still in shadow testing, and the hybrid retrieval prototype, closed NO GO LIVE. See `docs/SINCE-PR9-2026-12-10.md`.
+
 ## core-gate.py, the write-time core size gate
 
 **What it is.** A small Python 3 script, standard library only, that gives the always-loaded core file a hard operating ceiling of 13,000 bytes, well below the 19,500 byte warning line. Project detail, build status, changing counts and hashes belong in topic files or the protocol file, never in core. A necessary core addition must be offset in the same edit, after anything shortened has been preserved verbatim first, so the result is at or under the ceiling.
