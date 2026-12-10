@@ -28,6 +28,19 @@ An honest description before anything else: most of what this folder of Cora's C
 
 **Honest limit.** A hash check detects that a file changed. It does not detect a wrong fact written carefully into a properly edited file. That class of error is what the rules, the tests and the cold exam are for.
 
+## hash-check.py
+
+**What it is.** The hash check above, as a standalone script, added live on 9 December 2026 and shipped in this folder at the alignment sync of 10 December 2026, which brought the shipped set to seven tools. It hashes the core files (the core file, the protocol file, the trials register and every topic file) and compares them against a baseline stored beside it. Every run is appended to its log, including a clean zero. The baseline changes only through the script's explicit `--update-baseline` mode, used after a verified, logged edit; the tool detects and logs, it never prevents a change and never accepts one silently.
+
+```text
+python3 hash-check.py [--update-baseline]
+
+exit 0   every checked file matches the baseline, or the baseline was updated as requested
+exit 1   one or more files differ from the baseline, each named in the output and the log
+```
+
+**Honest limit.** The same limit as the manual check: it detects that a file changed, never whether the change was right. In its sandbox test it caught a deliberately changed file by name, caught it again on a repeat run, and ran clean only after an explicit baseline update.
+
 ## memory-skim.py
 
 A small Python 3 script, standard library only, that performs the key check in step 1 of the skim.

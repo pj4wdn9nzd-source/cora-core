@@ -35,3 +35,7 @@ The synthesis regenerates periodically. A one off check is scheduled for the mor
 
 - It does not make the synthesis useless. Tone, posture and working preferences are exactly what it is for. It governs how an answer sounds, never what an answer says.
 - It does not fix the background process. The defect sits outside the files the agent controls. The ruling limits the damage: a stale summary can colour a greeting, but it cannot supply a fact, a date, or an instruction.
+
+## The retirement, 9 December 2026, confirmed 10 December 2026
+
+The ruling above was overtaken by events, and the record should say so. On 9 December 2026 the synthesis was retired as a source altogether: not guidance, not evidence, not a source of instructions, superseded by the protocol, the core file and the topic files wherever they differ. A fresh cold exam taken without it scored 20 of 20 with no category dropped, and the audit of 10 December 2026 confirmed the retirement. The file itself sits outside the files the agent controls and regenerates on its own schedule; no stop to that regeneration is claimed, then or now. The retirement governs how the file is treated, and this document stays as the design record of why.

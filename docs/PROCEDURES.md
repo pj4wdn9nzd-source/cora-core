@@ -1,0 +1,35 @@
+# Cora's Core: operating procedures
+
+The procedures that stand alongside the thirteen rules in `docs/RULES.md`. A procedure is not a rule: it was adopted on its own evidence, it can be revised without renumbering the rule set, and the rules govern where the two ever conflict. Conflict surfacing, the first procedure adopted, is recorded at the end of `docs/RULES.md`. The derived build gate and the failure log have their own documents, `docs/DERIVED-BUILD-GATE.md` and `docs/FAILURE-LOG.md`. This document holds the rest.
+
+## Validity dates
+
+High stakes claims (money, dates, prices, cover, identity) carry a validity date or a recheck trigger, recorded in a small register when the claim is written down. A claim past its validity is treated as unverified and is rechecked before use. It is never treated as dropped or deleted: past validity changes the claim's status, not its existence. The register is updated in the same turn a covered claim changes, alongside the supersession log. Claims are recorded in short form, with a pointer to the dated source note; the register holds no values itself.
+
+*Adopted 9 December 2026. At its build, the register held twelve sourced claims and none was already past its validity, and that clean zero was recorded.*
+
+## Invariants
+
+A short list of facts and rules that have already been corrected once and must never drift back. An invariant wins over any summary, compiled figure or derived synthesis it conflicts with, and the conflict is flagged under Rule 6 rather than silently resolved. A line enters the list only on real correction evidence, with its date and source recorded; no correction evidence, no entry. The list is capped at thirty lines so it stays a list of things that actually went wrong, not a second rule book. Supersession still applies to invariants themselves: an invariant changes by a dated correction, never by silent edit.
+
+*Adopted 9 December 2026, with nineteen lines admitted on correction evidence and none left out for space.*
+
+## The hash check
+
+A standalone script, `tools/hash-check.py`, added to the shipped tools at this sync. It hashes the core files (the core file, the protocol file, the register and every topic file) and compares them against a stored baseline. Every run is logged, including a clean zero. The baseline changes only through the tool's explicit baseline update mode, used after a verified, logged edit; the check detects and logs, it never prevents and never silently accepts. A changed file with a logged edit behind it is normal. A changed file with no logged edit is a finding. In its sandbox test the tool caught a deliberately changed file by name, caught it again on repeat, and ran clean only after an explicit baseline update. The honest limit in `tools/README-tools.md` stands: a hash detects change, not a wrong fact written carefully.
+
+## Provenance procedure (Gap 8)
+
+An exact number, date or price in an answer carries a pointer to the dated source note, or the live source, behind it. A compiled figure in the core file, an index or a derived summary, with no pointer to a source note, is treated as absent until it is re-read at the source. A small provenance register ties the highest stakes values used in the core to the dated source note behind each, and to the evidence that note itself rests on where the note states it. At its build, fourteen values were registered and each was verified by reading its source note, not by string match alone, and no gaps were found; that clean zero was logged. One structural finding is part of the design: two registered values are phrased differently in their source notes than in the core, so a string match audit alone would have falsely flagged both as missing. Provenance checks must read the note. Tag dates in topic files remain a finding aid, not provenance, and lower stakes values are not in the register, though the procedure still applies to them at answer time.
+
+## Provenance doctor listing, narrow form
+
+Adopted at the audit of 10 December 2026. The weekly skim's doctor listing (see `tools/README-tools.md`) is produced and read alongside the skim, listing any unclassified, externally sourced or excluded notes, with the provenance register above as its companion. No new tool was built: the doctor already exists, and its listing already is the mechanism.
+
+## List completeness, narrow form
+
+Adopted at the audit of 10 December 2026, for memory and alignment work. When all of something is asked for, or a job's plan lists items, the whole set is enumerated and each item is dealt with, or named with the reason it was not. The narrow form governs completeness of reporting, not retrieval, and does not override Rule 3. A stronger retrieval sweep version of this idea was tested in the sandbox programme and did not win its treatment, so it was not adopted; only conflict surfacing won its isolated retest, and it is recorded in `docs/RULES.md`.
+
+## The synthesis retirement, recorded as a decision
+
+The derived alignment synthesis described in `docs/ALIGNMENT.md` was retired as a source on 9 December 2026, and the retirement was confirmed at the audit of 10 December 2026. It is not followed as guidance and is never cited as evidence; the protocol, the core file and the topic files supersede it wherever they differ. The file itself is outside this repo and outside the files the agent controls: it regenerates on its own schedule, and no stop to that regeneration is claimed. The retirement is a ruling about how the file is treated, recorded here so the ruling survives even though the file does.
