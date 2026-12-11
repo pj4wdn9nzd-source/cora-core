@@ -17,12 +17,30 @@ Changes from v2, and only these:
   exclusion added 10 Dec 2026.)
 - Query with --as-of DATE returns the notes whose window covers
   DATE: date_iso on or before DATE, and either no superseded_at
-  or a superseded_at after DATE. Notes with no date_iso cannot be
+  or a superseded_at after DATE. One boundary case is included:
+  a note superseded on the same day it started (superseded_at
+  equal to date_iso) is returned by --as-of that exact date only,
+  marked superseded, alongside any successor. Without this its
+  window is empty and no query can reach it. It stays excluded
+  from current queries and from as-of dates before or after that
+  day. Notes with no date_iso cannot be
   shown to cover the date and are excluded, exactly as v2 treated
   dateless notes. A returned note that carries a superseded_at is
   marked status 'superseded' in the output, with its window in the
   valid_from and superseded_at fields.
 - Notes with no window fields behave exactly as in v2.
+- Empty query fallback (fix 2, 11 Dec 2026): the exact AND query
+  runs first and unchanged. Only when it returns nothing, and the
+  query has at least two terms, the tool retries under the identical
+  date window and scope filters, ranked by matched term count then
+  FTS rank. A fallback note must match at least two terms and at
+  least half the query terms, rounding the half up. Fallback rows
+  carry match_type 'fallback' plus matched_terms and missing_terms,
+  and stderr names any term that matched no note under the filters.
+  Current fallback can never surface future or superseded notes,
+  because it shares the exact query SQL filters.
+- Query supports --scope private|shareable, filtering on the tag
+  scope column. Any other value is a usage error.
 Everything else, build, rebuild verification, stats and earliest,
 is the v2 code unchanged.
 
@@ -268,6 +286,7 @@ def cmd_build(argv):
 def cmd_query(argv):
     asof = None
     today = None
+    scope = None
     limit = 20
     positional = []
     i = 0
@@ -278,6 +297,9 @@ def cmd_query(argv):
         elif argv[i] == "--today" and i + 1 < len(argv):
             today = argv[i + 1]
             i += 2
+        elif argv[i] == "--scope" and i + 1 < len(argv):
+            scope = argv[i + 1]
+            i += 2
         elif argv[i] == "--limit" and i + 1 < len(argv):
             limit = int(argv[i + 1])
             i += 2
@@ -286,7 +308,8 @@ def cmd_query(argv):
             i += 1
     if len(positional) < 2:
         print("usage: memory-index-v2.py query INDEX_DB [--as-of DATE] "
-              "[--limit N] TERMS...", file=sys.stderr)
+              "[--scope private|shareable] [--limit N] TERMS...",
+              file=sys.stderr)
         return 2
     if asof is not None and not ISO_DATE.match(asof):
         print(f"bad --as-of date: {asof}", file=sys.stderr)
@@ -294,55 +317,116 @@ def cmd_query(argv):
     if today is not None and not ISO_DATE.match(today):
         print(f"bad --today date: {today}", file=sys.stderr)
         return 2
+    if scope is not None and scope not in ("private", "shareable"):
+        print(f"bad --scope value: {scope} (private or shareable)",
+              file=sys.stderr)
+        return 2
     db_path = Path(positional[0])
     if not db_path.is_file():
         print(f"index not found: {db_path}", file=sys.stderr)
         return 2
-    match = " AND ".join(f'"{term}"' for term in positional[1:])
-    sql = (
-        "SELECT n.file, n.note_id, n.date, n.subject, n.scope, n.sens, "
-        "n.trust, n.status, n.valid_from, n.superseded_at, n.date_iso, "
-        "n.text FROM notes_fts f "
-        "JOIN notes n ON n.rowid = f.rowid WHERE notes_fts MATCH ?"
-    )
-    params = [match]
+    terms = positional[1:]
+    # One filter clause, shared by the exact query, the fallback and
+    # every per term probe, so fallback can never see a note the
+    # exact query was forbidden to see.
+    filt = ""
+    fparams = []
     if asof is not None:
         # The window filter lives in the SQL, not in the reader: a
         # note can be returned for an as-of date only if its window
         # covers it, effective date on or before the date and either
-        # no superseded_at or a superseded_at after it. Notes with
-        # no effective date cannot be shown to cover it and are
-        # excluded, as v2 treated dateless notes.
-        sql += (" AND n.date_iso IS NOT NULL AND n.date_iso <= ?"
-                " AND (n.superseded_at IS NULL OR n.superseded_at = ''"
-                " OR n.superseded_at > ?)")
-        params += [asof, asof]
+        # no superseded_at or a superseded_at after it. The one
+        # boundary case is a note superseded on the day it started:
+        # it is returned for that exact date only, so an explicit
+        # historical query can reach it, marked superseded below.
+        # Notes with no effective date cannot be shown to cover the
+        # date and are excluded, as v2 treated dateless notes.
+        filt += (" AND n.date_iso IS NOT NULL AND n.date_iso <= ?"
+                 " AND (n.superseded_at IS NULL OR n.superseded_at = ''"
+                 " OR n.superseded_at > ?"
+                 " OR (n.superseded_at = n.date_iso"
+                 " AND n.superseded_at = ?))")
+        fparams += [asof, asof, asof]
     else:
         # Current notes only, in the SQL: the note must have started
         # (effective date on or before today, dateless notes kept)
         # and must not be superseded today or earlier.
         from datetime import date as _date
         today = today or _date.today().isoformat()
-        sql += (" AND (n.date_iso IS NULL OR n.date_iso <= ?)"
-                " AND (n.superseded_at IS NULL OR n.superseded_at = ''"
-                " OR n.superseded_at > ?)")
-        params += [today, today]
-    sql += " ORDER BY rank LIMIT ?"
-    params.append(limit)
+        filt += (" AND (n.date_iso IS NULL OR n.date_iso <= ?)"
+                 " AND (n.superseded_at IS NULL OR n.superseded_at = ''"
+                 " OR n.superseded_at > ?)")
+        fparams += [today, today]
+    if scope is not None:
+        filt += " AND n.scope = ?"
+        fparams.append(scope)
+    base = (
+        "SELECT n.rowid, rank, n.file, n.note_id, n.date, n.subject, "
+        "n.scope, n.sens, n.trust, n.status, n.valid_from, "
+        "n.superseded_at, n.date_iso, n.text FROM notes_fts f "
+        "JOIN notes n ON n.rowid = f.rowid WHERE notes_fts MATCH ?"
+    ) + filt
     conn = sqlite3.connect(db_path)
-    rows = conn.execute(sql, params).fetchall()
+
+    def search(match, cap=None):
+        sql = base + " ORDER BY rank"
+        params = [match] + fparams
+        if cap is not None:
+            sql += " LIMIT ?"
+            params.append(cap)
+        return conn.execute(sql, params).fetchall()
+
+    rows = search(" AND ".join(f'"{t}"' for t in terms), limit)
+    fallback = {}
+    emptied = []
+    if not rows and len(terms) >= 2:
+        # Empty exact query: retry ranked by how many terms match.
+        # Per term probes use the same filters, so matched and
+        # missing terms are FTS truth, not string guessing.
+        per_term = []
+        for term in terms:
+            ids = {r[0] for r in search(f'"{term}"')}
+            per_term.append(ids)
+            if not ids:
+                emptied.append(term)
+        threshold = max(2, (len(terms) + 1) // 2)
+        candidates = []
+        for row in search(" OR ".join(f'"{t}"' for t in terms)):
+            matched = [t for t, ids in zip(terms, per_term)
+                       if row[0] in ids]
+            if len(matched) >= threshold:
+                candidates.append((row, matched))
+        candidates.sort(key=lambda c: (-len(c[1]), c[0][1]))
+        rows = [c[0] for c in candidates[:limit]]
+        fallback = {c[0][0]: c[1] for c in candidates[:limit]}
+        if emptied:
+            print("exact query emptied by term(s) matching no note "
+                  f"under the filters: {', '.join(emptied)}",
+                  file=sys.stderr)
+        else:
+            print("exact query empty: every term matches a note, "
+                  "but no note matches all terms", file=sys.stderr)
+        if rows:
+            print(f"fallback results, not exact: at least {threshold} "
+                  f"of {len(terms)} terms matched", file=sys.stderr)
     conn.close()
     keys = ["file", "note_id", "date", "subject", "scope", "sens",
             "trust", "status", "valid_from", "superseded_at", "date_iso",
             "text"]
     for row in rows:
-        out = dict(zip(keys, row))
+        out = dict(zip(keys, row[2:]))
         if out["superseded_at"]:
             out["status"] = "superseded"
+        if row[0] in fallback:
+            matched = fallback[row[0]]
+            out["match_type"] = "fallback"
+            out["matched_terms"] = matched
+            out["missing_terms"] = [t for t in terms if t not in matched]
+            out["matched_term_count"] = len(matched)
+            out["query_term_count"] = len(terms)
         print(json.dumps(out))
     print(f"{len(rows)} result(s)", file=sys.stderr)
     return 0 if rows else 1
-
 
 def cmd_rebuild(argv):
     if len(argv) != 2:

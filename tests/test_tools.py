@@ -196,5 +196,172 @@ class SqliteMachineryLocalTests(unittest.TestCase):
         f = self.tmp / "u.txt"; f.write_bytes(text.encode("utf-16-be"))
         self.assertEqual(f.read_bytes().decode("utf-16-be"), text)
 
+class SameDaySupersessionTests(unittest.TestCase):
+    """Fix 1, 10 Dec 2026. Invented data only.
+
+    A note superseded on the day it started is returned by an
+    explicit --as-of that exact date, marked superseded, alongside
+    its successor. Current queries are unchanged. As-of before or
+    after that day does not return it.
+    """
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        d = write_notes(cls.tmp, [
+            "[2026-06-10 | subject: harbour | scope: private | sens: normal | trust: trusted | superseded_at: 2026-06-10] zqxsameday zqxharbourplan invented morning plan",
+            "[2026-06-10 | subject: harbour | scope: private | sens: normal | trust: trusted] zqxsuccessor zqxharbourplan invented evening plan",
+            "[2026-06-01 | subject: harbour | scope: private | sens: normal | trust: trusted | valid_from: 2026-06-10 | superseded_at: 2026-06-10] zqxvalidfromsame invented stamped plan",
+            "[2026-06-01 | subject: harbour | scope: private | sens: normal | trust: trusted | superseded_at: 2026-06-12] zqxlater invented later superseded plan",
+            "[2026-06-01 | subject: harbour | scope: private | sens: normal | trust: trusted | valid_from: 2099-01-01 | superseded_at: 2099-01-01] zqxfuturesame invented future plan",
+            "[not-a-date | subject: harbour | scope: private | sens: normal | trust: trusted] zqxbad invented malformed plan",
+            "- zqxnodate invented dateless plan"])
+        cls.db = Path(cls.tmp) / "index.db"
+        r = run("memory-index-v3.py", "build", d, cls.db)
+        assert r.returncode == 0, r.stdout + r.stderr
+    @classmethod
+    def tearDownClass(cls): shutil.rmtree(cls.tmp, ignore_errors=True)
+    def query(self, term, *extra, tool="memory-index-v3.py"):
+        if tool == "memory-index-v3.py":
+            r = run(tool, "query", self.db, *extra, term)
+        else:
+            r = subprocess.run([sys.executable, str(tool), "query", str(self.db), *extra, term],
+                               capture_output=True, text=True)
+        return r, [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
+    def test_same_day_reachable_asof_that_date_marked_superseded(self):
+        r, rows = self.query("zqxsameday", "--as-of", "2026-06-10")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["status"], "superseded")
+        self.assertEqual(rows[0]["superseded_at"], "2026-06-10")
+    def test_same_day_alongside_successor(self):
+        r, rows = self.query("zqxharbourplan", "--as-of", "2026-06-10")
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(sorted(x["status"] for x in rows), ["current", "superseded"])
+    def test_same_day_excluded_current_that_day_and_after(self):
+        for day in ("2026-06-10", "2026-06-15"):
+            self.assertEqual(self.query("zqxsameday", "--today", day)[1], [])
+            rows = self.query("zqxharbourplan", "--today", day)[1]
+            self.assertEqual([x["status"] for x in rows], ["current"])
+    def test_same_day_excluded_asof_before_and_after(self):
+        self.assertEqual(self.query("zqxsameday", "--as-of", "2026-06-09")[1], [])
+        self.assertEqual(self.query("zqxsameday", "--as-of", "2026-06-11")[1], [])
+        rows = self.query("zqxharbourplan", "--as-of", "2026-06-11")[1]
+        self.assertEqual([x["status"] for x in rows], ["current"])
+    def test_valid_from_same_day(self):
+        rows = self.query("zqxvalidfromsame", "--as-of", "2026-06-10")[1]
+        self.assertEqual(len(rows), 1); self.assertEqual(rows[0]["status"], "superseded")
+        self.assertEqual(self.query("zqxvalidfromsame", "--as-of", "2026-06-11")[1], [])
+    def test_superseded_later_unchanged(self):
+        self.assertEqual(len(self.query("zqxlater", "--as-of", "2026-06-11")[1]), 1)
+        self.assertEqual(self.query("zqxlater", "--as-of", "2026-06-12")[1], [])
+        self.assertEqual(self.query("zqxlater", "--today", "2026-06-15")[1], [])
+    def test_future_same_day_not_current(self):
+        self.assertEqual(self.query("zqxfuturesame", "--today", TODAY)[1], [])
+        rows = self.query("zqxfuturesame", "--as-of", "2099-01-01")[1]
+        self.assertEqual(len(rows), 1); self.assertEqual(rows[0]["status"], "superseded")
+    def test_dateless_and_malformed_unchanged(self):
+        for term in ("zqxnodate", "zqxbad"):
+            self.assertEqual(len(self.query(term, "--today", TODAY)[1]), 1)
+            self.assertEqual(self.query(term, "--as-of", "2026-06-10")[1], [])
+    def test_current_never_returns_superseded_or_future(self):
+        # Self contained form of the sandbox byte comparison: across
+        # these dates and terms, current mode returns only notes whose
+        # window covers that day, and never adds fallback fields.
+        terms = ["zqxharbourplan", "zqxsameday", "zqxvalidfromsame", "zqxlater",
+                 "zqxfuturesame", "zqxbad", "zqxnodate", "invented"]
+        for day in ("2026-06-09", "2026-06-10", "2026-06-12", "2026-06-15"):
+            for term in terms:
+                r, rows = self.query(term, "--today", day)
+                self.assertTrue(all(
+                    (not x["date_iso"] or x["date_iso"] <= day) and
+                    (not x["superseded_at"] or x["superseded_at"] > day)
+                    for x in rows), (day, term))
+                self.assertTrue(all("match_type" not in x for x in rows), (day, term))
+
+
+class EmptyQueryFallbackTests(unittest.TestCase):
+    """Fix 2, 11 Dec 2026. Invented data only.
+
+    Fallback only on an empty exact AND query, identical date and
+    scope filters, labelled, at least two terms and at least half.
+    """
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        d = write_notes(cls.tmp, [
+            "[2026-06-01 | subject: harbour | scope: private | sens: normal | trust: trusted] zqxalpha zqxbeta zqxgamma invented private plan",
+            "[2026-06-01 | subject: market | scope: shareable | sens: low | trust: trusted] zqxalpha zqxdelta invented public market",
+            "[2026-06-01 | subject: future | scope: private | sens: normal | trust: trusted | valid_from: 2099-01-01] zqxalpha zqxbeta zqxgamma zqxfutureonly invented future plan",
+            "[2026-06-01 | subject: old | scope: private | sens: normal | trust: trusted | superseded_at: 2026-06-05] zqxalpha zqxbeta zqxgamma zqxoldonly invented old plan",
+            "[2026-06-10 | subject: sameday | scope: private | sens: normal | trust: trusted | superseded_at: 2026-06-10] zqxmorning zqxplan invented morning state",
+            "[2026-06-01 | subject: weak | scope: private | sens: normal | trust: trusted] zqxalpha invented weak coincidence"])
+        cls.db = Path(cls.tmp) / "index.db"
+        r = run("memory-index-v3.py", "build", d, cls.db)
+        assert r.returncode == 0, r.stdout + r.stderr
+    @classmethod
+    def tearDownClass(cls): shutil.rmtree(cls.tmp, ignore_errors=True)
+    def query(self, *args):
+        r = run("memory-index-v3.py", "query", self.db, *args)
+        return r, [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
+    def test_exact_nonempty_unchanged_no_fallback_fields(self):
+        r, rows = self.query("--today", TODAY, "zqxalpha", "zqxbeta")
+        self.assertEqual(len(rows), 1)
+        self.assertNotIn("match_type", rows[0]); self.assertNotIn("fallback", r.stderr)
+    def test_fallback_labelled_with_matched_and_missing(self):
+        r, rows = self.query("--today", TODAY, "zqxalpha", "zqxbeta", "zqxabsent")
+        self.assertEqual(rows[0]["match_type"], "fallback")
+        self.assertEqual(rows[0]["matched_terms"], ["zqxalpha", "zqxbeta"])
+        self.assertEqual(rows[0]["missing_terms"], ["zqxabsent"])
+        self.assertIn("zqxabsent", r.stderr); self.assertIn("not exact", r.stderr)
+    def test_fallback_never_surfaces_future_or_superseded_current(self):
+        r, rows = self.query("--today", TODAY, "zqxalpha", "zqxbeta", "zqxgamma", "zqxabsent")
+        text = " ".join(x["text"] for x in rows)
+        self.assertNotIn("zqxfutureonly", text); self.assertNotIn("zqxoldonly", text)
+        self.assertTrue(all(x["status"] == "current" for x in rows))
+    def test_fallback_asof_keeps_fix1_same_day(self):
+        r, rows = self.query("--as-of", "2026-06-10", "zqxmorning", "zqxplan", "zqxabsent")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["status"], "superseded")
+        self.assertEqual(rows[0]["match_type"], "fallback")
+        self.assertEqual(self.query("--as-of", "2026-06-11", "zqxmorning", "zqxplan", "zqxabsent")[1], [])
+    def test_threshold_two_and_half(self):
+        # Weak one word note excluded; 2 of 5 also below half rounded up.
+        r, rows = self.query("--today", TODAY, "zqxalpha", "zqxbeta", "zqxabsent")
+        self.assertNotIn("weak", " ".join(x["subject"] for x in rows))
+        self.assertEqual(self.query("--today", TODAY, "zqxalpha", "zqxdelta", "zqxx1", "zqxx2", "zqxx3")[1], [])
+    def test_single_term_empty_stays_empty(self):
+        r, rows = self.query("--today", TODAY, "zqxabsent")
+        self.assertEqual((r.returncode, rows), (1, []))
+    def test_ranked_by_matched_count_first(self):
+        r, rows = self.query("--today", TODAY, "zqxalpha", "zqxbeta", "zqxgamma", "zqxdelta")
+        self.assertGreaterEqual(len(rows), 2)
+        self.assertEqual(rows[0]["matched_term_count"], 3)
+        counts = [x["matched_term_count"] for x in rows]
+        self.assertEqual(counts, sorted(counts, reverse=True))
+    def test_multi_note_terms_both_retrievable(self):
+        r, rows = self.query("--today", TODAY, "zqxbeta", "zqxgamma", "zqxdelta", "market")
+        self.assertEqual({x["subject"] for x in rows} & {"harbour", "market"}, {"harbour", "market"})
+        self.assertIn("no note matches all", r.stderr)
+    def test_scope_filter_exact_and_fallback(self):
+        r, rows = self.query("--today", TODAY, "--scope", "shareable", "zqxalpha")
+        self.assertEqual([x["scope"] for x in rows], ["shareable"])
+        r, rows = self.query("--today", TODAY, "--scope", "shareable", "zqxalpha", "zqxbeta", "zqxdelta")
+        self.assertTrue(rows); self.assertTrue(all(x["scope"] == "shareable" for x in rows))
+    def test_unknown_scope_rejected(self):
+        r, _ = self.query("--today", TODAY, "--scope", "secret", "zqxalpha")
+        self.assertEqual(r.returncode, 2); self.assertIn("bad --scope", r.stderr)
+    def test_exact_and_empty_shapes_unchanged(self):
+        # Self contained form of the sandbox byte comparison against
+        # the previous tool: exact rows keep their shape, the same day
+        # as-of case stays exact, and an absent single term stays empty.
+        r, rows = self.query("--today", TODAY, "zqxalpha", "zqxbeta")
+        self.assertEqual((r.returncode, len(rows)), (0, 1))
+        self.assertNotIn("match_type", rows[0]); self.assertNotIn("fallback", r.stderr)
+        r, rows = self.query("--as-of", "2026-06-10", "zqxmorning")
+        self.assertEqual([x["status"] for x in rows], ["superseded"])
+        self.assertNotIn("match_type", rows[0])
+        r, rows = self.query("--today", TODAY, "zqxabsent")
+        self.assertEqual((r.returncode, rows), (1, []))
+
+
 if __name__ == "__main__":
     unittest.main()
