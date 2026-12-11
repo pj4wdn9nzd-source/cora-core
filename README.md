@@ -29,6 +29,7 @@ This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 - **Since PR #9:** `docs/SINCE-PR9-2026-12-10.md`, validity windows and index version 3 live, consolidation rebuilt but still in shadow testing, Guard 6 heard not seen, and hybrid retrieval closed NO GO LIVE on its locked bars. Eight live tools, Rules 1 to 13 unchanged.
 - **Enforcement:** `docs/ENFORCEMENT.md`, what is code enforced when a tool is run, what is detector only, and what is procedure only, with blind spots stated per rule, guard and tool.
 - **Chain, shadow and queue lessons:** `docs/CHAIN-SHADOW-AND-QUEUE-LESSONS.md`, resolving chain ends only where the record supports it, a conflict detector fix that bought precision with recall, and why a safe proposer queue is not selectivity. Index integrity and encoding are in `docs/AUTOMATED-TESTS.md`.
+- **Clue notes, failed:** `docs/CLUE-NOTES-FAILED.md`, four sandbox designs for changes that are only hinted at, searchable clues, link-following, superseded-note lookup and asking at the time. All four failed their retrieval bar of 50 of 100 and none landed.
 - **Credits:** `docs/CREDITS.md`, every outside source this system drew on, what each one contributed, and where in the repo it is used.
 
 ## What the record shows
