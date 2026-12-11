@@ -64,6 +64,43 @@ material is not the absent fact. Evidence, the exact procedure and
 the limits, including a bar met exactly, are in
 `docs/NARROW-QUERY-ROUTE.md`.
 
+## Index integrity, encoding and the operating rules guard, 11 December 2026
+
+A derived index that is corrupt must not answer as if it were sound,
+and a note file that cannot be decoded exactly must not build as
+silence. `tools/memory-index-v3.py` read commands run a quick
+structural check plus a schema check before any result. Build and
+rebuild run the fuller integrity check before reporting success.
+Corrupt, truncated, empty and non database indexes are refused with
+one named error and no results. Nothing is auto rebuilt or deleted.
+
+Encoding is preflight checked over every note file before any index
+is deleted or written. UTF-8 and byte order marked UTF-16 decode
+exactly. UTF-32, invalid UTF-8, a NUL byte with no byte order mark
+and truncated UTF-16 are named errors, so a bad file leaves the
+previous index byte identical. Normal UTF-8 output is unchanged,
+checked byte for byte against the unmodified tool on synthetic data.
+The per query check is a linear page scan: on synthetic data it added
+2.3 ms at a small personal scale and 34.3 ms at 20,000 notes, medians
+of 15 alternating runs. At a much larger scale that cost would need
+revisiting.
+
+`tools/agents-guard.py` is warn only. Always loaded operating rules
+refill one justified bullet at a time, so it warns over 5,000 bytes
+total or 1,300 bytes a bullet block, continuations included, and on
+the core gate detail patterns. No write path, no hook, exit 0 under
+warnings. A stale short bullet passes it clean.
+
+The version 2 fallback code is untouched, because touching the
+fallback is what a fallback is not for. It now has a smoke suite
+only, and its known limits are recorded in the test docstring: no
+integrity check, and silent encoding handling.
+
+Chain end, shadow detector and proposer queue lessons from the same
+stretch are in `docs/CHAIN-SHADOW-AND-QUEUE-LESSONS.md`, generic
+text only. What each mechanism can and cannot enforce is in
+`docs/ENFORCEMENT.md`.
+
 ## The suite
 
 Standard library `unittest` only, no new dependencies. Run it from the repository root:
@@ -72,14 +109,17 @@ Standard library `unittest` only, no new dependencies. Run it from the repositor
 python3 -m unittest discover -s tests -v
 ```
 
-The fixture in `fixtures/notes/` is invented data only, and the newer cases build their own invented notes inside the tests. One hundred and two tests cover:
+The fixture in `fixtures/notes/` is invented data only, and the newer cases build their own invented notes inside the tests. One hundred and thirty nine tests cover:
 
 - Index boundaries: starts today, starts tomorrow, the 2099 regression, superseded today, superseded tomorrow, dateless, malformed date, as-of historical, as-of not yet started, torn note not indexed, scope metadata carried, rebuild with zero loss.
 - Core gate: at the 13,000 byte ceiling, over it, and a rejected apply leaving the target file unchanged. Version 2 adds the 340 byte bullet cap at and over its boundary, the six banned project detail patterns, an em dash case, and dates and invented names that must not trip the patterns.
 - Pointer checker: a clean chain, a stamped unpointed note as a warning only, dangling, duplicate, cycle, self pointer, pointer on an unstamped note, a stamped dead end, malformed ids, a scope mismatch along a chain, and no ids at all staying clean.
 - Classification checker and quarantine doctor: clean cases, deliberate failures, and known blind spots written as tests.
 - Combined gate, lesson gate, skim and hash check: a clean case and a deliberate failure for each.
-- Local SQLite machinery cases built inside the tests: a deliberately corrupted index detected and rebuilt from Markdown, multiline and JSON bearing notes, UTF-8 indexing, and a UTF-16BE decode case.
+- Local SQLite machinery cases built inside the tests: a deliberately corrupted index detected and rebuilt from Markdown, multiline and JSON bearing notes, and UTF-8 indexing.
+- Index integrity and encoding: corrupt, truncated, empty and non database indexes refused by every read command, a corrupt index rebuilding clean from Markdown, byte order marked UTF-16 decoded, and UTF-32, invalid UTF-8, BOM-less NUL bytes and truncated UTF-16 refused by name with the previous index untouched.
+- Operating rules guard: clean and boundary sizes, a wrapped bullet not evading the count, every detail pattern class, operating numbers not firing, and warn only exit behaviour with the file untouched.
+- Version 2 fallback smoke tests: build, query with metadata, as-of, earliest, stats, rebuild with zero loss, and exit codes.
 - Same day supersession: reachable as-of that date marked superseded, alongside the successor, excluded from current that day and after, excluded as-of before and after, and later, future, dateless and malformed cases unchanged.
 - Successor pointer: basic pointer with the old text absent, fallback strength match, threshold not lowered, chains, cycles, missing and duplicated ids, future successor never leaked, scope on old note, chain and successor, same day, dedupe, limit with direct first claim, as-of unchanged, no pointer unchanged, topic tag format, and an old database with no pointer columns. One sandbox byte comparison against an uncommitted previous tool copy is in self contained form here, checking the no fields shape and the old schema directly.
 - Narrow query route: fires on empty and on one baseline note with the baseline first and no duplicate, two notes unchanged, scope both ways and a baseline outside scope refused, at most 6 added, two concepts in one clause, via successor date only with no old text, future and unpointed superseded notes excluded, common terms discarded, baseline parsing, and no synonyms.
@@ -92,8 +132,9 @@ CI is running. The workflow in `.github/workflows/tests.yml` runs the suite on p
 - The index can filter on scope when `--scope` is given. It does not act on scope by default, so scope handling still depends on the gates and on procedure.
 - The classification checker cannot catch a misclassification that contains no listed phrase.
 - The quarantine doctor trusts a note's own tag. The checker is the content gate, with the limit above.
-- The index tool reads UTF-8 only. UTF-16BE is checked as a decode case and is not claimed as indexed.
-- The version 2 index fallback is not under this suite.
+- The quick structural check does not verify full text content against the notes table, and no pragma checks semantics or staleness. A structurally sound index built from stale Markdown passes. Module callers get a named exception rather than the clean command line error.
+- The version 2 index fallback has a smoke suite only. It still has no integrity check and silent encoding handling.
+- The operating rules guard checks sizes and phrases only, is warn only, and is wired to no hook.
 - The narrow route is narrow by packet size, not necessarily rare. Where a baseline is thin most of the time it fires often. It is not tested for as-of queries or for baseline packets built by a different tool, and a candidate label necessarily shows that it fired.
 - Pointers are only as good as the ids and pointers a writer records. The index does not invent ids or detect supersession, and the pointer checker checks shape, not whether a pointer names the right successor. A stale chain end is fetched faithfully.
 

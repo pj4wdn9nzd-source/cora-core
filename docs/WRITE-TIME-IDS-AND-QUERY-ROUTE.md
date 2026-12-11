@@ -15,7 +15,7 @@ mentions and CI status. The procedure beside it: one line per project
 in the always loaded core, status plus pointer, replaced in place and
 never appended to; a new core line names what it displaces or why it
 is always needed; time-bound lines carry their leaving condition. The
-gate enforces the cap and the patterns only, the rest stays procedure.
+gate enforces the cap and the patterns only when it is run, the rest stays procedure.
 
 Known false positive, kept plain: a legitimate small count written as
 a number of a number is rejected. Counts belong in topic files. A

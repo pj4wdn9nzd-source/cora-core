@@ -1,11 +1,11 @@
 # The Proving, tools adopted from the Million Note Year retest
 
-Adopted into the shipped tools on the branch the-proving-update, 8 December 2026, from the retest tools in the Million Note Year retest (originally the scale-1m-year retest). These are the three fixes that run 13 of The Proving proved on the identical test.
+Adopted into the shipped tools on the branch the-proving-update, 8 December 2026, from the retest tools in the Million Note Year retest (originally the scale-1m-year retest). These are the three fixes that passed run 13 of The Proving on the identical synthetic test, within that run's stated limits.
 
 ## What was adopted
 
 1. **tools/memory-index.py, upgraded to v2.** Every query result now carries the note's date, subject, scope, sensitivity, trust and status (current or superseded), parsed from its tag at build time. A query supports --as-of YYYY-MM-DD, which filters out notes dated after the as-of date, and notes with no parseable date, inside the SQL itself, so a reader using it cannot see a future note. New in the shipped form: an `earliest INDEX_DB SUBJECT` subcommand, the earliest record check as a standalone capability, which prints the earliest dated note date for a subject, or reports that no dated record exists.
-2. **tools/run_gates.py, the combined gate runner.** It runs the quarantine doctor and the classification checker over a corpus and produces one combined, binding exclusion list. A note on either list is excluded. In the retest this list held 1,650 notes on the million note corpus, 900 from the doctor and 750 from the checker, with overlap 0, and no answer in either reader run cited a note on it.
+2. **tools/run_gates.py, the combined gate runner.** It runs the quarantine doctor and the classification checker over a corpus and produces one combined exclusion list. A note on either list is excluded by the reader instruction and the citation audit, not by the tool itself. In the retest this list held 1,650 notes on the million note corpus, 900 from the doctor and 750 from the checker, with overlap 0, and no answer in either reader run cited a note on it.
 3. **The component tools the gate needs to run standalone:** tools/quarantine-doctor.py, tools/classification-checker.py and tools/lesson-gate.py, carried on this branch in the same form as built earlier, so the gate works from this branch alone.
 
 ## Shipped form test results, this branch

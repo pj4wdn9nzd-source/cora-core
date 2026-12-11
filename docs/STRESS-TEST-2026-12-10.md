@@ -20,7 +20,7 @@ The run also stressed the live tools and found two housekeeping defects, recorde
 
 ## What was adopted because of it: the five guards
 
-Five operating procedures, written up in full in `docs/GUARDS.md`. Guard 2 (scope guard) and Guard 3 (damaged note guard) plug the nine criticals directly and were adopted first. Guard 1 (startup load guard) attacks the root cause, a session running without the method. Guard 5 (lesson gate, tool and register only) fixes a design limit the run exposed: the adoption thresholds were never in the rules the readers were given, while the shipped tool judged correctly. Guard 4 (count and false premise answer shapes) fixes the two weakest answer shapes. Rules 1 to 13 were not changed. The guards are enforcement of protections that already existed on paper, made to trigger at the moment of risk.
+Five operating procedures, written up in full in `docs/GUARDS.md`. Guard 2 (scope guard) and Guard 3 (damaged note guard) plug the nine criticals directly and were adopted first. Guard 1 (startup load guard) attacks the root cause, a session running without the method. Guard 5 (lesson gate, tool and register only) fixes a design limit the run exposed: the adoption thresholds were never in the rules the readers were given, while the shipped tool judged correctly. Guard 4 (count and false premise answer shapes) fixes the two weakest answer shapes. Rules 1 to 13 were not changed. The guards are procedures that apply protections that already existed on paper, written to run at the moment of risk. They are run by the agent, not triggered by code. See `docs/ENFORCEMENT.md`.
 
 ## The housekeeping
 
