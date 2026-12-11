@@ -43,9 +43,26 @@ The risks, plainly. A wrong pointer is a retrieval fault with authority, because
 ## Core gate version 2 and the pointer checker, 11 December 2026
 
 See `docs/WRITE-TIME-IDS-AND-QUERY-ROUTE.md` for the mechanism, the
-write-time id rule, and two recorded no results, a query route that
-failed its abstention bar and an extraction test that does not support
-auto-landing. Neither was landed as a tool here.
+write-time id rule, and two recorded no results, an automatic query
+route that failed its abstention bar and an extraction test that does
+not support auto-landing. The automatic route was not landed. A later
+narrow, opt-in form was tested separately with readers. See
+`docs/NARROW-QUERY-ROUTE.md`.
+
+## Narrow query route, 11 December 2026
+
+`tools/narrow-query-route.py` is an opt-in reader helper, not a new
+default retrieval path and not a change to `tools/memory-index-v3.py`.
+It may add at most 6 notes labelled `candidate` only where a baseline
+index packet holds 0 or 1 note. Two or more baseline notes return the
+packet unchanged and no candidate query runs. Every candidate query
+goes through the index tool, so current windows, scope filters and
+successor pointers keep their meaning. Current queries only, no
+expansion or synonyms, and a baseline row outside a requested scope
+is refused. Candidates are to judge on their own content. Related
+material is not the absent fact. Evidence, the exact procedure and
+the limits, including a bar met exactly, are in
+`docs/NARROW-QUERY-ROUTE.md`.
 
 ## The suite
 
@@ -55,7 +72,7 @@ Standard library `unittest` only, no new dependencies. Run it from the repositor
 python3 -m unittest discover -s tests -v
 ```
 
-The fixture in `fixtures/notes/` is invented data only, and the newer cases build their own invented notes inside the tests. Eighty eight tests cover:
+The fixture in `fixtures/notes/` is invented data only, and the newer cases build their own invented notes inside the tests. One hundred and two tests cover:
 
 - Index boundaries: starts today, starts tomorrow, the 2099 regression, superseded today, superseded tomorrow, dateless, malformed date, as-of historical, as-of not yet started, torn note not indexed, scope metadata carried, rebuild with zero loss.
 - Core gate: at the 13,000 byte ceiling, over it, and a rejected apply leaving the target file unchanged. Version 2 adds the 340 byte bullet cap at and over its boundary, the six banned project detail patterns, an em dash case, and dates and invented names that must not trip the patterns.
@@ -65,6 +82,7 @@ The fixture in `fixtures/notes/` is invented data only, and the newer cases buil
 - Local SQLite machinery cases built inside the tests: a deliberately corrupted index detected and rebuilt from Markdown, multiline and JSON bearing notes, UTF-8 indexing, and a UTF-16BE decode case.
 - Same day supersession: reachable as-of that date marked superseded, alongside the successor, excluded from current that day and after, excluded as-of before and after, and later, future, dateless and malformed cases unchanged.
 - Successor pointer: basic pointer with the old text absent, fallback strength match, threshold not lowered, chains, cycles, missing and duplicated ids, future successor never leaked, scope on old note, chain and successor, same day, dedupe, limit with direct first claim, as-of unchanged, no pointer unchanged, topic tag format, and an old database with no pointer columns. One sandbox byte comparison against an uncommitted previous tool copy is in self contained form here, checking the no fields shape and the old schema directly.
+- Narrow query route: fires on empty and on one baseline note with the baseline first and no duplicate, two notes unchanged, scope both ways and a baseline outside scope refused, at most 6 added, two concepts in one clause, via successor date only with no old text, future and unpointed superseded notes excluded, common terms discarded, baseline parsing, and no synonyms.
 - Empty query fallback: exact results unchanged with no fallback fields, labelling with matched and missing terms, no future or superseded notes through current fallback, the two and half threshold, ranking, terms split across two notes, the scope filter, and unknown scope rejected.
 
 CI is running. The workflow in `.github/workflows/tests.yml` runs the suite on push and on pull request, on Ubuntu with Python 3.12. It was added by the repository owner on 10 December 2026, after the GitHub App used to push this branch was refused workflow files with a 403. The first runs that day, one for the push and one for the pull request, both passed with all 30 tests then in the suite run and OK.
@@ -76,6 +94,7 @@ CI is running. The workflow in `.github/workflows/tests.yml` runs the suite on p
 - The quarantine doctor trusts a note's own tag. The checker is the content gate, with the limit above.
 - The index tool reads UTF-8 only. UTF-16BE is checked as a decode case and is not claimed as indexed.
 - The version 2 index fallback is not under this suite.
+- The narrow route is narrow by packet size, not necessarily rare. Where a baseline is thin most of the time it fires often. It is not tested for as-of queries or for baseline packets built by a different tool, and a candidate label necessarily shows that it fired.
 - Pointers are only as good as the ids and pointers a writer records. The index does not invent ids or detect supersession, and the pointer checker checks shape, not whether a pointer names the right successor. A stale chain end is fetched faithfully.
 
 ## Limits
