@@ -4,7 +4,7 @@ This system was not built in a vacuum. This page credits every outside source we
 
 ## The base: the Dungeons and Dragons campaign memory build
 
-The memory principles behind Cora's Core were proven first in the memory build for Joseph's solo Dungeons and Dragons campaign, where Cora acts as Dungeon Master and has to remember a world, its people, and what the player character knows, across many sessions. That build rests on the D and D memory architecture research and its peer review package, which are the base and the idea starter for everything in this repo.
+The memory principles behind Cora's Core were first built and tested in the memory build for Joseph's solo Dungeons and Dragons campaign, where Cora acts as Dungeon Master and has to remember a world, its people, and what the player character knows, across many sessions. That build rests on the D and D memory architecture research and its peer review package, which are the base and the idea starter for everything in this repo.
 
 That is where the central lesson was earned: when questions were answered by retrieving the verbatim record, the answers scored 14 of 20, and when they were answered from a structured fact layer built on top of the record, they scored 10 of 20. The campaign build is also where the three weak spots were found and written down: temporal questions, knowledge updates, and multi hop questions. Those results are Rule 5 in this system and the reason the trial that followed was so strict about what counts as evidence. The story is told in `docs/JOURNEY.md`, chapter 1, and the peer review behind the campaign build is covered in `docs/PEER-REVIEW.md`.
 

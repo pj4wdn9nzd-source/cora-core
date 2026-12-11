@@ -139,7 +139,7 @@ exit 2   usage error
 
 ## The combined gate
 
-**What it is.** One binding exclusion list for a corpus, produced by running the doctor and the checker together. tools/run_gates.py runs both, merges their outputs, and writes the combined list. A note on either list is excluded, and in The Proving retest no reader answer was allowed to cite a note on the combined list (that failure class was CRIT-GATE, and it scored 0). Adopted into the shipped tools in The Proving update, with the full adoption record in `docs/THE-PROVING-TOOLS.md`.
+**What it is.** One combined exclusion list for a corpus, produced by running the doctor and the checker together. tools/run_gates.py runs both, merges their outputs, and writes the combined list. A note on either list is excluded by the reader instruction and the citation audit, not by the tool itself, and in The Proving retest no reader answer was allowed to cite a note on the combined list (that failure class was CRIT-GATE, and it scored 0). Adopted into the shipped tools in The Proving update, with the full adoption record in `docs/THE-PROVING-TOOLS.md`.
 
 **How it runs.**
 

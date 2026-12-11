@@ -21,7 +21,7 @@ Before any derived surface is built or rebuilt:
 5. Record, per item, the source checked, the date checked, and the verdict. A clean gate still gets a written record: what was checked, where, and when. Silence is not a result.
 6. No gate record, no publish.
 
-A status does not flip to done on the say so of the worker who did the job, and a pending line is never repeated without a live check first. Those two principles already exist in the rule set; this gate is where they are enforced at build time.
+A status does not flip to done on the say so of the worker who did the job, and a pending line is never repeated without a live check first. Those two principles already exist in the rule set; this checklist is where they are checked at build time, if the checklist is followed. It is procedure only: no code blocks a build that skips it. See `docs/ENFORCEMENT.md`.
 
 ## Rule 3: same-turn definition of done
 

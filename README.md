@@ -4,7 +4,7 @@ Cora's Core is the memory setup Cora, a personal AI agent, runs on for Joseph: p
 
 This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 
-**Origins:** Cora's Core grew out of the memory build for Joseph's solo Dungeons and Dragons campaign, where the principles behind it were proven first. It was Joseph's idea to take what worked for a game world and try it as a memory tool for Cora herself. Every outside source we used is credited in `docs/CREDITS.md`.
+**Origins:** Cora's Core grew out of the memory build for Joseph's solo Dungeons and Dragons campaign, where the principles behind it were first built and tested, within that campaign's own tests and limits. It was Joseph's idea to take what worked for a game world and try it as a memory tool for Cora herself. Every outside source we used is credited in `docs/CREDITS.md`.
 
 **Roles:** Joseph owns the memory, sets the scope, and approves every rule change. Cora works from the protocol, keeps the records, runs the tests, and reports what they actually showed. The protocol is the single source of truth for the method. Summaries of it, including this one, are not.
 
@@ -22,11 +22,13 @@ This repo lives at github.com/pj4wdn9nzd-source/cora-core.
 - **Backups:** dated backup folders with SHA256 sums, kept as the revert path. A backup that has never been test restored is a hope, not a system, so the restore drill is part of the exam, not an optional extra.
 - **The journey:** `docs/JOURNEY.md`, the build story in full, where the system came from, what broke while we built it, how each problem was fixed, and what is still unfinished. Its final chapter covers the peer reviews.
 - **Operating procedures:** the procedures that stand alongside the rules, in `docs/PROCEDURES.md`, with the derived build gate in `docs/DERIVED-BUILD-GATE.md` and the failure log in `docs/FAILURE-LOG.md`, both adopted as standing procedures and brought into main at the alignment sync of 10 December 2026.
-- **The six guards:** `docs/GUARDS.md`, six operating procedures adopted on 10 December 2026 after the maximum stress test: a startup load guard, a scope guard, a damaged note guard, count and false premise answer shapes, and a lesson gate procedure. Rules 1 to 13 are unchanged by them. They enforce, at the moment of risk, protections the rules already stated.
+- **The six guards:** `docs/GUARDS.md`, six operating procedures adopted on 10 December 2026 after the maximum stress test: a startup load guard, a scope guard, a damaged note guard, count and false premise answer shapes, a lesson gate procedure, and heard not seen for voice sourced names. Rules 1 to 13 are unchanged by them. They are procedures for applying, at the moment of risk, protections the rules already stated. No guard intercepts a session that does not follow it. See `docs/ENFORCEMENT.md`.
 - **The maximum stress test:** `docs/STRESS-TEST-2026-12-10.md`, the post audit stress test of the settled system: a FAIL on the unaided reader arm, the guards it produced, the housekeeping it exposed, and the ace retest that passed. The full test history, every run with its numbers and its limits, is in `docs/TESTING.md`.
 - **The audit:** `docs/AUDIT-2026-12-10.md`, the audit that concluded the trial: Rules 1 to 13 kept unchanged on their own test evidence, every flagged decision decided, and the confirmation tests re-run after it was written. The settled changes made after PR #7 are recorded in `docs/POST-PR7-DRIFT.md`, and the closed trial branches in `docs/CLOSED-TRIALS.md`.
 - **Peer review:** `docs/PEER-REVIEW.md`, what four outside reviewers made of the design across two reviews, their scores, where they converged and split, and what we adopted from them.
 - **Since PR #9:** `docs/SINCE-PR9-2026-12-10.md`, validity windows and index version 3 live, consolidation rebuilt but still in shadow testing, Guard 6 heard not seen, and hybrid retrieval closed NO GO LIVE on its locked bars. Eight live tools, Rules 1 to 13 unchanged.
+- **Enforcement:** `docs/ENFORCEMENT.md`, what is code enforced when a tool is run, what is detector only, and what is procedure only, with blind spots stated per rule, guard and tool.
+- **Chain, shadow and queue lessons:** `docs/CHAIN-SHADOW-AND-QUEUE-LESSONS.md`, resolving chain ends only where the record supports it, a conflict detector fix that bought precision with recall, and why a safe proposer queue is not selectivity. Index integrity and encoding are in `docs/AUTOMATED-TESTS.md`.
 - **Credits:** `docs/CREDITS.md`, every outside source this system drew on, what each one contributed, and where in the repo it is used.
 
 ## What the record shows

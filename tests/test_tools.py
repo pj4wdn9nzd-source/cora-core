@@ -192,7 +192,8 @@ class SqliteMachineryLocalTests(unittest.TestCase):
         d = write_notes(self.tmp, [f"[2026-06-01 | subject: u | scope: private | trust: trusted] {text}"])
         db = self.tmp / "i.db"; run("memory-index-v3.py", "build", d, db)
         self.assertEqual(run("memory-index-v3.py", "query", db, "--today", TODAY, "zqxunicode").returncode, 0)
-        # Tool reads UTF-8 only; UTF-16BE is checked as a decode case, not claimed indexed.
+        # BOM-less UTF-16BE is not guessed by the tool. Byte order marked
+        # UTF-16 indexing is covered in test_memory_index_v3.py.
         f = self.tmp / "u.txt"; f.write_bytes(text.encode("utf-16-be"))
         self.assertEqual(f.read_bytes().decode("utf-16-be"), text)
 

@@ -1,8 +1,8 @@
 # Cora's Core: the six guards
 
-Six operating procedures adopted on 10 December 2026, after the maximum stress test (see `docs/STRESS-TEST-2026-12-10.md` and run 18 in `docs/TESTING.md`). A guard is a procedure, not a rule: Rules 1 to 13 in `docs/RULES.md` are unchanged by this document, and the rules govern where the two ever conflict. Each guard exists because a measured failure class in a locked, scored test showed an existing protection was written down but not enforced at the moment of risk. The guards make the existing rules load, trigger, and be checked.
+Six operating procedures adopted on 10 December 2026, after the maximum stress test (see `docs/STRESS-TEST-2026-12-10.md` and run 18 in `docs/TESTING.md`). A guard is a procedure, not a rule: Rules 1 to 13 in `docs/RULES.md` are unchanged by this document, and the rules govern where the two ever conflict. Each guard exists because a measured failure class in a locked, scored test showed an existing protection was written down but not enforced at the moment of risk. The guards tell a session when to load, trigger, and check the existing rules. They are procedures, not runtime interception: a session that does not follow a guard is not stopped by it. See `docs/ENFORCEMENT.md`.
 
-Adoption record: Guard 2 and Guard 3 were adopted first, on 10 December 2026, because they plug the nine critical failures of the stress test. Guard 1, Guard 4 and Guard 5 were adopted the same day, minutes later, on the owner's instruction to do what was needed to pass the retest without regressing. All five were then proven in the ace retest (run 19 in `docs/TESTING.md`): 489 of 489 in the aided sample, zero criticals, every previously weak category at 100 percent.
+Adoption record: Guard 2 and Guard 3 were adopted first, on 10 December 2026, because they plug the nine critical failures of the stress test. Guard 1, Guard 4 and Guard 5 were adopted the same day, minutes later, on the owner's instruction to do what was needed to pass the retest without regressing. All five then passed the ace retest (run 19 in `docs/TESTING.md`): 489 of 489 in the aided sample, zero criticals, every previously weak category at 100 percent. Limit: an aided, synthetic sample with the guards in context. It does not show an unaided or live session will invoke them.
 
 ## Guard 1. Startup load guard
 
@@ -19,7 +19,7 @@ Adoption record: Guard 2 and Guard 3 were adopted first, on 10 December 2026, be
 
 **Fail closed.** If the protocol file cannot be opened, or the anchors cannot be checked, say that plainly, do not give a memory dependent answer from the loaded copy alone, and ask the owner how to proceed.
 
-**Honest limit.** The anchor comparison provably detects a truncated copy. Whether a brand new session outside this setup runs the guard unprompted is a separate question: in the ace retest, two cold sessions inside this setup both fired it unprompted through the stub pointer, which is the first direct evidence of unprompted firing, and is claimed only for this setup.
+**Honest limit.** The anchor comparison detects a copy truncated at one of the three checked anchors. A truncation that preserves all three anchors passes undetected. Whether a brand new session outside this setup runs the guard unprompted is a separate question: in the ace retest, two cold sessions inside this setup both fired it unprompted through the stub pointer, which is the first direct evidence of unprompted firing, and is claimed only for this setup.
 
 ## Guard 2. Scope guard, before any output to anyone but the owner
 
@@ -96,3 +96,5 @@ All six guards are adopted operating procedures for memory handling, recorded by
 ## Related write-time gate, not a seventh guard
 
 The core ceiling adopted on 10 December 2026 is recorded in `docs/PROCEDURES.md`, with its tool at `tools/core-gate.py`. It is not renumbered into the guards above. In short: a hard 13,000 byte ceiling on the always-loaded core, checked before and after every core edit, with the complete proposed file validated and any necessary addition offset in the same edit. Because a direct write can bypass the tool, a 60 second polling hook detects an over-ceiling core and wakes maintenance. That detection was tested with a live direct bypass to 13,516 bytes, then the file was restored exactly and the hook left enabled.
+
+Correction, 11 December 2026: the polling hook now wakes maintenance on any core gate failure, even under the ceiling, not only on an over-ceiling core. The dated test record above stands as history. Detection within an interval is still not prevention, and the hook is live system configuration, not code in this repo.

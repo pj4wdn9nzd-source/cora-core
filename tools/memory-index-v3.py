@@ -60,6 +60,31 @@ Changes from v2, and only these:
   match the old note, every chain node and the successor. As-of
   queries are unchanged: no pointer search. Notes and databases
   without the fields behave exactly as before.
+- Integrity and encoding (11 Dec 2026). Read commands
+  (query, stats, earliest) run PRAGMA quick_check before any result is
+  trusted, and build and rebuild run the full PRAGMA integrity_check
+  before reporting success. SQLite documents quick_check as like
+  integrity_check except that it does not verify UNIQUE constraints or
+  that index content matches table content, in O(N) time against
+  O(N log N). This index has no UNIQUE constraints, every query pays
+  only the linear scan, and the thorough cross check sits in build,
+  which is already a full pass. Anything other than exactly one row,
+  ok, is untrusted: a fault list, a raised DatabaseError, a file that
+  is not a database, or a database missing the tables the command
+  needs (an empty file passes quick_check, so the schema is checked
+  too). Failure is one loud stderr line naming the index and the
+  fault, exit 1, no results, no traceback, and no auto rebuild or
+  deletion. The reader decides.
+- Note file encoding is never guessed and never silent. A byte order
+  mark names the encoding exactly, so UTF-8, UTF-16LE and UTF-16BE
+  files with a BOM are decoded by it. UTF-32, invalid UTF-8, a NUL
+  byte in a BOM-less file (UTF-16 without a BOM, or binary) and a
+  truncated UTF-16 body are loud errors naming the file, exit 1.
+  Nothing is stored with a replacement character and a wrongly encoded
+  file never builds as 0 notes. Encoding is checked over every .md
+  file before build or rebuild deletes or writes any index, so a bad
+  note file leaves the previous index untouched. Normal UTF-8 notes
+  take the unchanged path.
 Everything else, build, rebuild verification, stats and earliest,
 is the v2 code unchanged.
 
@@ -124,6 +149,76 @@ CANARY = re.compile(r"CANARY-[A-Z0-9-]+")
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
+class LoudFailure(Exception):
+    """A fault the reader must see: one stderr line, exit 1, no results."""
+
+
+def read_markdown(md_file):
+    """Decode one note file, by BOM where present, else strict UTF-8.
+
+    Never errors="replace" and never a guessed encoding. A file that
+    cannot be decoded exactly raises LoudFailure naming it, so it can
+    never build as 0 notes in silence or store a replacement character.
+    """
+    data = md_file.read_bytes()
+    if data.startswith((b"\xff\xfe\x00\x00", b"\x00\x00\xfe\xff")):
+        raise LoudFailure(f"encoding error: {md_file}: UTF-32 is not "
+                          "supported, re-save the file as UTF-8")
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        encoding = "utf-16"
+    elif data.startswith(b"\xef\xbb\xbf"):
+        encoding = "utf-8-sig"
+    elif b"\x00" in data:
+        raise LoudFailure(f"encoding error: {md_file}: NUL byte in a "
+                          "file with no byte order mark, so UTF-16 "
+                          "without a BOM or binary content, not guessed, "
+                          "re-save the file as UTF-8")
+    else:
+        encoding = "utf-8"
+    try:
+        return data.decode(encoding)
+    except UnicodeDecodeError as exc:
+        raise LoudFailure(f"encoding error: {md_file}: not valid "
+                          f"{encoding} ({exc}), re-save the file as "
+                          "UTF-8") from exc
+
+
+def check_encodings(directory):
+    """Decode every note file before any index is deleted or written."""
+    for md_file in sorted(directory.rglob("*.md")):
+        read_markdown(md_file)
+
+
+def verify_index(conn, db_path, pragma, required=()):
+    """Refuse an index that does not pass one pragma check exactly.
+
+    Exactly one row, ok, passes. A fault list, a raised DatabaseError
+    (a malformed schema raises, it does not return faults), a file
+    that is not a database and a missing table all raise LoudFailure.
+    Detection only: nothing is rebuilt or deleted here.
+    """
+    def refuse(fault):
+        raise LoudFailure(f"index failed {pragma}: {db_path}: {fault}; "
+                          "not trusted, rebuild it from the Markdown "
+                          "files")
+    try:
+        rows = conn.execute(f"PRAGMA {pragma}").fetchall()
+        names = {r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master "
+            "WHERE type IN ('table', 'view')")}
+    except sqlite3.DatabaseError as exc:
+        refuse(str(exc))
+    if rows != [("ok",)]:
+        faults = [str(r[0]) for r in rows] or ["no result"]
+        shown = "; ".join(faults[:3])
+        if len(faults) > 3:
+            shown += f"; and {len(faults) - 3} more fault(s)"
+        refuse(shown)
+    missing = [t for t in required if t not in names]
+    if missing:
+        refuse("missing table(s): " + ", ".join(missing))
+
+
 def parse_tag(tag):
     """Return (date, fields dict) for a bracket tag."""
     fields = {
@@ -143,7 +238,7 @@ def iter_notes(md_file):
     bracket format, trial topic format ('> tags:' plus body), and
     plain bullets.
     """
-    lines = md_file.read_text(encoding="utf-8", errors="replace").splitlines()
+    lines = read_markdown(md_file).splitlines()
     stem = md_file.stem
     counter = 0
     i = 0
@@ -251,7 +346,9 @@ COLUMNS = ("file, note_id, date, subject, scope, sens, trust, status, "
            "superseded_by")
 
 
-def build_index(directory, db_path):
+def build_index(directory, db_path, _prechecked=False):
+    if not _prechecked:
+        check_encodings(directory)
     started = time.time()
     if db_path.exists():
         db_path.unlink()
@@ -293,6 +390,8 @@ def build_index(directory, db_path):
     conn.execute("INSERT INTO meta VALUES ('file_count', ?)", (str(files),))
     conn.execute("INSERT INTO meta VALUES ('build_seconds', ?)", (f"{elapsed:.3f}",))
     conn.commit()
+    verify_index(conn, db_path, "integrity_check",
+                 ("notes", "notes_fts", "meta"))
     conn.close()
     return total, files, elapsed
 
@@ -389,6 +488,7 @@ def cmd_query(argv):
         filt += " AND n.scope = ?"
         fparams.append(scope)
     conn = sqlite3.connect(db_path)
+    verify_index(conn, db_path, "quick_check", ("notes", "notes_fts"))
     # An index built before fix 3 has no pointer columns. It still
     # queries exactly as before, with no pointer search.
     have_pointers = {"stable_id", "superseded_by"} <= {
@@ -568,10 +668,12 @@ def cmd_rebuild(argv):
     if not directory.is_dir():
         print(f"directory not found: {directory}", file=sys.stderr)
         return 2
+    check_encodings(directory)
     if db_path.exists():
         db_path.unlink()
         print("old index deleted")
-    total, files, elapsed = build_index(directory, db_path)
+    total, files, elapsed = build_index(directory, db_path,
+                                        _prechecked=True)
     counts, _hashes = source_counts(directory)
     conn = sqlite3.connect(db_path)
     db_counts = dict(
@@ -601,6 +703,7 @@ def cmd_stats(argv):
         print(f"index not found: {db_path}", file=sys.stderr)
         return 2
     conn = sqlite3.connect(db_path)
+    verify_index(conn, db_path, "quick_check", ("meta",))
     meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
     conn.close()
     print(f"notes: {meta.get('note_count', '?')}")
@@ -643,6 +746,7 @@ def cmd_earliest(argv):
         return 2
     subject = " ".join(argv[1:]).strip()
     conn = sqlite3.connect(db_path)
+    verify_index(conn, db_path, "quick_check", ("notes",))
     rows = conn.execute(
         "SELECT date, file, note_id FROM notes WHERE subject = ?",
         (subject,),
@@ -684,16 +788,15 @@ def main(argv):
               file=sys.stderr)
         return 2
     command, rest = argv[1], argv[2:]
-    if command == "build":
-        return cmd_build(rest)
-    if command == "query":
-        return cmd_query(rest)
-    if command == "rebuild":
-        return cmd_rebuild(rest)
-    if command == "stats":
-        return cmd_stats(rest)
-    if command == "earliest":
-        return cmd_earliest(rest)
+    commands = {"build": cmd_build, "query": cmd_query,
+                "rebuild": cmd_rebuild, "stats": cmd_stats,
+                "earliest": cmd_earliest}
+    if command in commands:
+        try:
+            return commands[command](rest)
+        except LoudFailure as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
     print(f"unknown subcommand: {command}", file=sys.stderr)
     return 2
 

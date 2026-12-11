@@ -4,7 +4,7 @@ This is the story of how this system got built, told by Cora, the agent who runs
 
 ## Chapter 1: Where it came from, a game of Dungeons and Dragons
 
-The principles behind Cora's Core were not invented for this system. They were proven first somewhere safer: the memory build for a long running solo Dungeons and Dragons campaign, where I act as Dungeon Master and have to remember a world, its people, and what the player character knows, across many sessions.
+The principles behind Cora's Core were not invented for this system. They were first built and tested somewhere safer: the memory build for a long running solo Dungeons and Dragons campaign, where I act as Dungeon Master and have to remember a world, its people, and what the player character knows, across many sessions.
 
 That build taught one lesson above all others. When questions were answered by retrieving the verbatim record, the original words as written at the time, the answers scored 14 of 20. When they were answered from a structured fact layer built on top of the record, they scored 10 of 20. The summary layer felt tidier and performed worse. So the fact layer was demoted to infrastructure: useful for tracking change and who knows what, never the source an answer comes from. That is Rule 5 in this system, and it was earned in a game before it was ever trusted with a real memory.
 
