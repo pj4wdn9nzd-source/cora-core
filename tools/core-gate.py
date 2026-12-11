@@ -15,15 +15,35 @@ check defaults to ~/MEMORY.md. propose validates the after file and
 reports the net change. apply validates first, optionally refuses if
 the target changed since it was read, then writes the target. Exit 0 pass, 1 rejected, 2 usage or file error.
 
+Version 2, 11 Dec 2026: also rejects any
+bullet line over 340 bytes, and project detail in core, PR numbers,
+commit hashes, test counts, score counts, hash mentions and CI
+status, on any line. One line per project in core, status plus
+pointer, replaced in place, never appended to. Known false positive
+class: a legitimate count such as 2 of 3 in core is rejected, counts
+belong in topic files. Version 1 is kept beside this file as
+core-gate-v1.py for rollback.
+
 Honest limit: a direct write that never calls this tool can bypass
-it. Pair it with a polling monitor that detects an over-ceiling core.
+it. Pair it with a polling monitor that runs this gate, so a breach
+under the ceiling is detected too. It detects rather than prevents.
 Standard library only.
 """
 import hashlib
+import re
 import sys
 from pathlib import Path
 
 CEILING = 13000
+LINE_CAP = 340
+BANNED = [
+    (r"\bPR #\d+\b", "PR number"),
+    (r"\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b", "commit hash"),
+    (r"\b\d+ tests?\b", "test count"),
+    (r"\b\d+ of \d+\b", "score count"),
+    (r"\bsha256\b", "hash"),
+    (r"\bCI (?:green|passed|success)\b", "CI status"),
+]
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -35,19 +55,31 @@ def read(path):
         print(f"ERROR: {exc}", file=sys.stderr)
         raise SystemExit(2)
 
+def problems(data):
+    size = len(data)
+    found = []
+    if size > CEILING:
+        found.append(f"{size} bytes exceeds the {CEILING} byte ceiling by {size - CEILING}")
+    if "\u2014".encode() in data:
+        found.append("contains an em dash")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        found.append("is not valid UTF-8")
+        return found
+    for i, line in enumerate(text.splitlines(), 1):
+        if line.startswith("- ") and len(line.encode()) > LINE_CAP:
+            found.append(f"line {i}: {len(line.encode())} bytes over {LINE_CAP} cap")
+        for pat, name in BANNED:
+            if re.search(pat, line):
+                found.append(f"line {i}: {name} in core")
+    return found
+
 def validate(label, data):
     size = len(data)
-    problems = []
-    if size > CEILING:
-        problems.append(f"{size} bytes exceeds the {CEILING} byte ceiling by {size - CEILING}")
-    if "\u2014".encode() in data:
-        problems.append("contains an em dash")
-    try:
-        data.decode("utf-8")
-    except UnicodeDecodeError:
-        problems.append("is not valid UTF-8")
-    if problems:
-        print(f"REJECTED: {label}: " + "; ".join(problems))
+    problems_list = problems(data)
+    if problems_list:
+        print(f"REJECTED: {label}: " + "; ".join(problems_list))
         return False
     print(f"PASS: {label}: {size} bytes, {CEILING - size} bytes under the {CEILING} byte ceiling")
     return True
