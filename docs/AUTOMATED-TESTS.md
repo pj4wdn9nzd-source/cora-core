@@ -40,6 +40,13 @@ Reader procedure, corrected alongside this fix: a fallback row is a candidate to
 
 The risks, plainly. A wrong pointer is a retrieval fault with authority, because the tool presents the successor as current, so pointer writing needs the same care as stamps. A note replaced by several notes at once needs a writer decision. Direct first claim on the limit can crowd out a successor row when direct results fill it. Pointer search fetches all exact or fallback superseded candidates before resolving, fine at personal scale and not measured at large scale. A query that matches neither the old note nor the new one is untouched by stamps and pointers alike.
 
+## Core gate version 2 and the pointer checker, 11 December 2026
+
+See `docs/WRITE-TIME-IDS-AND-QUERY-ROUTE.md` for the mechanism, the
+write-time id rule, and two recorded no results, a query route that
+failed its abstention bar and an extraction test that does not support
+auto-landing. Neither was landed as a tool here.
+
 ## The suite
 
 Standard library `unittest` only, no new dependencies. Run it from the repository root:
@@ -48,10 +55,11 @@ Standard library `unittest` only, no new dependencies. Run it from the repositor
 python3 -m unittest discover -s tests -v
 ```
 
-The fixture in `fixtures/notes/` is invented data only, and the newer cases build their own invented notes inside the tests. Sixty four tests cover:
+The fixture in `fixtures/notes/` is invented data only, and the newer cases build their own invented notes inside the tests. Eighty eight tests cover:
 
 - Index boundaries: starts today, starts tomorrow, the 2099 regression, superseded today, superseded tomorrow, dateless, malformed date, as-of historical, as-of not yet started, torn note not indexed, scope metadata carried, rebuild with zero loss.
-- Core gate: at the 13,000 byte ceiling, over it, and a rejected apply leaving the target file unchanged.
+- Core gate: at the 13,000 byte ceiling, over it, and a rejected apply leaving the target file unchanged. Version 2 adds the 340 byte bullet cap at and over its boundary, the six banned project detail patterns, an em dash case, and dates and invented names that must not trip the patterns.
+- Pointer checker: a clean chain, a stamped unpointed note as a warning only, dangling, duplicate, cycle, self pointer, pointer on an unstamped note, a stamped dead end, malformed ids, a scope mismatch along a chain, and no ids at all staying clean.
 - Classification checker and quarantine doctor: clean cases, deliberate failures, and known blind spots written as tests.
 - Combined gate, lesson gate, skim and hash check: a clean case and a deliberate failure for each.
 - Local SQLite machinery cases built inside the tests: a deliberately corrupted index detected and rebuilt from Markdown, multiline and JSON bearing notes, UTF-8 indexing, and a UTF-16BE decode case.
@@ -68,7 +76,7 @@ CI is running. The workflow in `.github/workflows/tests.yml` runs the suite on p
 - The quarantine doctor trusts a note's own tag. The checker is the content gate, with the limit above.
 - The index tool reads UTF-8 only. UTF-16BE is checked as a decode case and is not claimed as indexed.
 - The version 2 index fallback is not under this suite.
-- Pointers are only as good as the ids and pointers a writer records. The tool does not invent ids, detect supersession, or check that a pointer names the right successor.
+- Pointers are only as good as the ids and pointers a writer records. The index does not invent ids or detect supersession, and the pointer checker checks shape, not whether a pointer names the right successor. A stale chain end is fetched faithfully.
 
 ## Limits
 
