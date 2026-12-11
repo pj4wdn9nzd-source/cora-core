@@ -41,6 +41,25 @@ Changes from v2, and only these:
   because it shares the exact query SQL filters.
 - Query supports --scope private|shareable, filtering on the tag
   scope column. Any other value is a usage error.
+- Successor pointer (fix 3, 11 Dec 2026): a note may carry two
+  extra tag fields, id (a stable, unique, immutable id assigned at
+  write time, never invented by this tool) and superseded_by (the
+  id of its immediate successor), parsed from the tag only. In
+  current mode only, after direct retrieval runs unchanged, the
+  tool additionally searches started, superseded, pointed notes
+  with the same exact then fallback logic and threshold, under the
+  same scope filter, resolves each match through its pointer chain
+  to the current end, and appends the successor labelled
+  match_type via_successor with the old note id, subject and date
+  as a reference, never the old text. Direct results keep their
+  order and first claim on the limit; the limit applies to the
+  total; a successor already returned is not duplicated. Cycles,
+  missing or duplicated ids, dead ends and future successors
+  resolve to nothing and are counted on stderr. A future successor
+  is never returned or followed through, and a scope filter must
+  match the old note, every chain node and the successor. As-of
+  queries are unchanged: no pointer search. Notes and databases
+  without the fields behave exactly as before.
 Everything else, build, rebuild verification, stats and earliest,
 is the v2 code unchanged.
 
@@ -154,6 +173,8 @@ def iter_notes(md_file):
                 "status": "superseded" if "(superseded)" in text else "current",
                 "valid_from": vf,
                 "superseded_at": sa,
+                "stable_id": fields.get("id", ""),
+                "superseded_by": fields.get("superseded_by", ""),
                 "text": text,
             }
             counter += 1
@@ -174,7 +195,7 @@ def iter_notes(md_file):
             text = " ".join(part.strip() for part in body_lines if part.strip())
 
             def grab(name, tag=tag):
-                m = re.search(name + r"\s*:\s*([^|]+)", tag)
+                m = re.search(r"(?<![\w])" + name + r"\s*:\s*([^|]+)", tag)
                 return m.group(1).strip() if m else ""
 
             yield {
@@ -187,6 +208,8 @@ def iter_notes(md_file):
                 "status": "superseded" if "(superseded)" in text else "current",
                 "valid_from": grab("valid_from"),
                 "superseded_at": grab("superseded_at"),
+                "stable_id": grab("id"),
+                "superseded_by": grab("superseded_by"),
                 "text": text,
             }
             counter += 1
@@ -203,6 +226,8 @@ def iter_notes(md_file):
                 "status": "current",
                 "valid_from": "",
                 "superseded_at": "",
+                "stable_id": "",
+                "superseded_by": "",
                 "text": line[2:],
             }
             counter += 1
@@ -222,7 +247,8 @@ def source_counts(directory):
 
 
 COLUMNS = ("file, note_id, date, subject, scope, sens, trust, status, "
-           "valid_from, superseded_at, date_iso, text")
+           "valid_from, superseded_at, date_iso, text, stable_id, "
+           "superseded_by")
 
 
 def build_index(directory, db_path):
@@ -234,7 +260,8 @@ def build_index(directory, db_path):
         "CREATE TABLE notes (file TEXT, note_id TEXT, date TEXT, "
         "subject TEXT, scope TEXT, sens TEXT, trust TEXT, "
         "status TEXT, valid_from TEXT, superseded_at TEXT, "
-        "date_iso TEXT, text TEXT)"
+        "date_iso TEXT, text TEXT, stable_id TEXT, "
+        "superseded_by TEXT)"
     )
     conn.execute(
         "CREATE VIRTUAL TABLE notes_fts USING fts5(text, subject, "
@@ -250,10 +277,11 @@ def build_index(directory, db_path):
             date_iso = (n["valid_from"] if ISO_DATE.match(n["valid_from"] or "")
                         else None) or parse_any_date(n["date"])
             conn.execute(
-                f"INSERT INTO notes ({COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                f"INSERT INTO notes ({COLUMNS}) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (rel, n["note_id"], n["date"], n["subject"], n["scope"],
                  n["sens"], n["trust"], n["status"], n["valid_from"],
-                 n["superseded_at"], date_iso, n["text"]),
+                 n["superseded_at"], date_iso, n["text"],
+                 n["stable_id"], n["superseded_by"]),
             )
             total += 1
     conn.execute(
@@ -360,43 +388,61 @@ def cmd_query(argv):
     if scope is not None:
         filt += " AND n.scope = ?"
         fparams.append(scope)
-    base = (
-        "SELECT n.rowid, rank, n.file, n.note_id, n.date, n.subject, "
-        "n.scope, n.sens, n.trust, n.status, n.valid_from, "
-        "n.superseded_at, n.date_iso, n.text FROM notes_fts f "
-        "JOIN notes n ON n.rowid = f.rowid WHERE notes_fts MATCH ?"
-    ) + filt
     conn = sqlite3.connect(db_path)
+    # An index built before fix 3 has no pointer columns. It still
+    # queries exactly as before, with no pointer search.
+    have_pointers = {"stable_id", "superseded_by"} <= {
+        r[1] for r in conn.execute("PRAGMA table_info(notes)")}
+    extra = (", n.stable_id, n.superseded_by" if have_pointers
+             else ", '', ''")
+    select = ("SELECT n.rowid, rank, n.file, n.note_id, n.date, "
+              "n.subject, n.scope, n.sens, n.trust, n.status, "
+              "n.valid_from, n.superseded_at, n.date_iso, n.text"
+              + extra + " FROM notes_fts f "
+              "JOIN notes n ON n.rowid = f.rowid "
+              "WHERE notes_fts MATCH ?")
 
-    def search(match, cap=None):
-        sql = base + " ORDER BY rank"
+    def search(match, filt=filt, fparams=fparams, cap=None):
+        sql = select + filt + " ORDER BY rank"
         params = [match] + fparams
         if cap is not None:
             sql += " LIMIT ?"
             params.append(cap)
         return conn.execute(sql, params).fetchall()
 
-    rows = search(" AND ".join(f'"{t}"' for t in terms), limit)
-    fallback = {}
-    emptied = []
-    if not rows and len(terms) >= 2:
-        # Empty exact query: retry ranked by how many terms match.
-        # Per term probes use the same filters, so matched and
-        # missing terms are FTS truth, not string guessing.
-        per_term = []
+    def fallback_rows(filt, fparams):
+        """Fix 2 fallback under one filter: (candidates, emptied).
+
+        Candidates are (row, matched terms), at least two terms and
+        at least half the query terms rounding up, ranked by matched
+        term count then FTS rank. Shared by direct retrieval and the
+        pointer search, so a superseded note must match at exactly
+        the strength a current note would have to.
+        """
+        per_term, emptied = [], []
         for term in terms:
-            ids = {r[0] for r in search(f'"{term}"')}
+            ids = {r[0] for r in search(f'"{term}"', filt, fparams)}
             per_term.append(ids)
             if not ids:
                 emptied.append(term)
         threshold = max(2, (len(terms) + 1) // 2)
         candidates = []
-        for row in search(" OR ".join(f'"{t}"' for t in terms)):
+        for row in search(" OR ".join(f'"{t}"' for t in terms),
+                          filt, fparams):
             matched = [t for t, ids in zip(terms, per_term)
                        if row[0] in ids]
             if len(matched) >= threshold:
                 candidates.append((row, matched))
         candidates.sort(key=lambda c: (-len(c[1]), c[0][1]))
+        return candidates, emptied, threshold
+
+    rows = search(" AND ".join(f'"{t}"' for t in terms), cap=limit)
+    fallback = {}
+    if not rows and len(terms) >= 2:
+        # Empty exact query: retry ranked by how many terms match.
+        # Per term probes use the same filters, so matched and
+        # missing terms are FTS truth, not string guessing.
+        candidates, emptied, threshold = fallback_rows(filt, fparams)
         rows = [c[0] for c in candidates[:limit]]
         fallback = {c[0][0]: c[1] for c in candidates[:limit]}
         if emptied:
@@ -409,14 +455,100 @@ def cmd_query(argv):
         if rows:
             print(f"fallback results, not exact: at least {threshold} "
                   f"of {len(terms)} terms matched", file=sys.stderr)
+    via = {}
+    if asof is None and have_pointers and len(rows) < limit:
+        # Successor pointer search, current mode only. The old note
+        # must have started, be superseded today or earlier and
+        # carry a pointer, under the same scope filter, so a
+        # shareable query cannot learn that a private note matched.
+        ofilt = (" AND (n.date_iso IS NULL OR n.date_iso <= ?)"
+                 " AND n.superseded_at IS NOT NULL"
+                 " AND n.superseded_at != '' AND n.superseded_at <= ?"
+                 " AND n.superseded_by IS NOT NULL"
+                 " AND n.superseded_by != ''")
+        oparams = [today, today]
+        if scope is not None:
+            ofilt += " AND n.scope = ?"
+            oparams.append(scope)
+        matched_old = [(r, None) for r in search(
+            " AND ".join(f'"{t}"' for t in terms), ofilt, oparams)]
+        if not matched_old and len(terms) >= 2:
+            matched_old = fallback_rows(ofilt, oparams)[0]
+
+        def resolve(pointer):
+            """Current end of a pointer chain, or None.
+
+            None for a missing or duplicated id, a cycle, a dead end
+            (superseded with no pointer), a future node, which is
+            never returned or followed through, and any node outside
+            the scope filter. Never a guess.
+            """
+            seen = set()
+            while pointer and pointer not in seen:
+                seen.add(pointer)
+                found = conn.execute(
+                    "SELECT rowid, 0, file, note_id, date, subject, "
+                    "scope, sens, trust, status, valid_from, "
+                    "superseded_at, date_iso, text, stable_id, "
+                    "superseded_by FROM notes WHERE stable_id = ?",
+                    (pointer,)).fetchall()
+                if len(found) != 1:
+                    return None
+                node = found[0]
+                if scope is not None and node[6] != scope:
+                    return None
+                if node[12] is not None and node[12] > today:
+                    return None
+                if node[11] and node[11] <= today:
+                    pointer = node[15]
+                    continue
+                return node
+            return None
+
+        unresolved = 0
+        seen_rows = {r[0] for r in rows}
+        for old, matched in matched_old:
+            if len(rows) >= limit:
+                break
+            successor = resolve(old[15])
+            if successor is None:
+                unresolved += 1
+                continue
+            if successor[0] in seen_rows:
+                continue
+            seen_rows.add(successor[0])
+            rows.append(successor)
+            via[successor[0]] = (old, matched)
+        if unresolved:
+            print(f"successor pointer: {unresolved} matched "
+                  "superseded note(s) did not resolve to a current "
+                  "successor", file=sys.stderr)
     conn.close()
     keys = ["file", "note_id", "date", "subject", "scope", "sens",
             "trust", "status", "valid_from", "superseded_at", "date_iso",
             "text"]
     for row in rows:
-        out = dict(zip(keys, row[2:]))
+        out = dict(zip(keys, row[2:14]))
         if out["superseded_at"]:
             out["status"] = "superseded"
+        if row[14]:
+            out["id"] = row[14]
+        if row[15]:
+            out["superseded_by"] = row[15]
+        if row[0] in via:
+            old, matched = via[row[0]]
+            out["match_type"] = "via_successor"
+            out["via_match_type"] = "fallback" if matched else "exact"
+            # Reference only. The old text is never returned.
+            out["via_superseded"] = {"id": old[14] or old[3],
+                                     "subject": old[5],
+                                     "date": old[4]}
+            if matched:
+                out["matched_terms"] = matched
+                out["missing_terms"] = [t for t in terms
+                                        if t not in matched]
+                out["matched_term_count"] = len(matched)
+                out["query_term_count"] = len(terms)
         if row[0] in fallback:
             matched = fallback[row[0]]
             out["match_type"] = "fallback"

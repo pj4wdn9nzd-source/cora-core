@@ -362,6 +362,143 @@ class EmptyQueryFallbackTests(unittest.TestCase):
         r, rows = self.query("--today", TODAY, "zqxabsent")
         self.assertEqual((r.returncode, rows), (1, []))
 
+class SuccessorPointerTests(unittest.TestCase):
+    """Fix 3, 11 Dec 2026. Invented data only.
+
+    Current mode only: a query matching a superseded pointed note,
+    exact or at fix 2 fallback strength, returns its current
+    successor labelled via_successor, never the old text. As-of,
+    no pointer notes and old databases are unchanged.
+    """
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        T = "scope: private | sens: normal | trust: trusted"
+        d = write_notes(cls.tmp, [
+            f"[2026-06-01 | subject: harbour | {T} | id: h1 | superseded_at: 2026-06-05 | superseded_by: h2] zqxoldharbour zqxredboat zqxmooring zqxshared zqxbothold invented old plan",
+            f"[2026-06-01 | subject: harbour echo | {T} | id: h1b | superseded_at: 2026-06-05 | superseded_by: h2] zqxbothold invented echo plan",
+            f"[2026-06-05 | subject: harbour | {T} | id: h2] zqxnewharbour zqxblueferry zqxshared invented new plan",
+            f"[2026-06-01 | subject: chain | {T} | id: c1 | superseded_at: 2026-06-03 | superseded_by: c2] zqxchainold invented first",
+            f"[2026-06-03 | subject: chain | {T} | id: c2 | superseded_at: 2026-06-06 | superseded_by: c3] zqxchainmid invented second",
+            f"[2026-06-06 | subject: chain | {T} | id: c3] zqxchainnew invented third",
+            f"[2026-06-01 | subject: cycle | {T} | id: y1 | superseded_at: 2026-06-03 | superseded_by: y2] zqxcycle invented loop",
+            f"[2026-06-03 | subject: cycle | {T} | id: y2 | superseded_at: 2026-06-04 | superseded_by: y1] zqxcycleother invented loop",
+            f"[2026-06-01 | subject: missing | {T} | id: m1 | superseded_at: 2026-06-03 | superseded_by: nope] zqxmissing invented dangling",
+            f"[2026-06-01 | subject: future | {T} | id: f1 | superseded_at: 2026-06-03 | superseded_by: f2] zqxfutureold invented early",
+            f"[2026-06-03 | subject: future | {T} | id: f2 | valid_from: 2099-01-01] zqxfuturenew invented later",
+            f"[2026-06-01 | subject: scoped | {T} | id: s1 | superseded_at: 2026-06-03 | superseded_by: s2] zqxscopeold invented private old",
+            f"[2026-06-03 | subject: scoped | {T} | id: s2] zqxscopenew invented private new",
+            "[2026-06-01 | subject: cross | scope: shareable | sens: low | trust: trusted | id: x1 | superseded_at: 2026-06-03 | superseded_by: x2] zqxcrossold invented public old",
+            f"[2026-06-03 | subject: cross | {T} | id: x2] zqxcrossnew invented private successor",
+            f"[2026-06-10 | subject: sameday | {T} | id: d1 | superseded_at: 2026-06-10 | superseded_by: d2] zqxsamedayold invented morning",
+            f"[2026-06-10 | subject: sameday | {T} | id: d2] zqxsamedaynew invented evening",
+            f"[2026-06-01 | subject: plain old | {T} | superseded_at: 2026-06-03] zqxnopointer invented unpointed",
+            f"[2026-06-01 | subject: dup | {T} | id: p1 | superseded_at: 2026-06-03 | superseded_by: dup] zqxdupold invented ambiguous",
+            f"[2026-06-03 | subject: dup a | {T} | id: dup] zqxdupa invented one",
+            f"[2026-06-03 | subject: dup b | {T} | id: dup] zqxdupb invented two",
+            f"[2026-06-01 | subject: crowd direct | {T}] zqxcrowd invented direct note",
+            f"[2026-06-01 | subject: crowd old | {T} | id: k1 | superseded_at: 2026-06-03 | superseded_by: k2] zqxcrowd invented old note",
+            f"[2026-06-03 | subject: crowd new | {T} | id: k2] zqxcrowdnew invented successor",
+            f"[2026-06-01 | subject: plain | {T}] zqxplain invented ordinary note",
+            "> tags: date: 1 June 2026 | subject: topic old | scope: private | sensitivity: normal | trust: trusted | id: t1 | superseded_at: 2026-06-03 | superseded_by: t2",
+            "- zqxtopicold invented topic format old",
+            "> tags: date: 3 June 2026 | subject: topic new | scope: private | sensitivity: normal | trust: trusted | id: t2",
+            "- zqxtopicnew invented topic format new"])
+        cls.notes_dir = d
+        cls.db = Path(cls.tmp) / "index.db"
+        r = run("memory-index-v3.py", "build", d, cls.db)
+        assert r.returncode == 0, r.stdout + r.stderr
+    @classmethod
+    def tearDownClass(cls): shutil.rmtree(cls.tmp, ignore_errors=True)
+    def query(self, *args):
+        r = run("memory-index-v3.py", "query", self.db, *args)
+        return r, [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
+    def cur(self, *terms): return self.query("--today", TODAY, *terms)
+    def test_basic_pointer_exact_old_text_not_returned(self):
+        r, rows = self.cur("zqxredboat")
+        self.assertEqual(r.returncode, 0); self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["id"], "h2")
+        self.assertEqual(rows[0]["match_type"], "via_successor")
+        self.assertEqual(rows[0]["via_match_type"], "exact")
+        self.assertEqual(rows[0]["via_superseded"]["id"], "h1")
+        self.assertNotIn("zqxoldharbour", r.stdout)
+        self.assertNotIn("zqxredboat", rows[0]["text"])
+    def test_fallback_match_pointer(self):
+        r, rows = self.cur("zqxredboat", "zqxmooring", "zqxabsent")
+        self.assertEqual([x["id"] for x in rows], ["h2"])
+        self.assertEqual(rows[0]["via_match_type"], "fallback")
+        self.assertEqual(rows[0]["matched_terms"], ["zqxredboat", "zqxmooring"])
+        self.assertEqual(rows[0]["missing_terms"], ["zqxabsent"])
+    def test_pointer_threshold_not_lowered(self):
+        # One shared word of three is below the fix 2 threshold.
+        self.assertEqual(self.cur("zqxredboat", "zqxx1", "zqxx2")[1], [])
+    def test_chain_to_current_end(self):
+        self.assertEqual([x["id"] for x in self.cur("zqxchainold")[1]], ["c3"])
+        self.assertEqual([x["id"] for x in self.cur("zqxchainmid")[1]], ["c3"])
+    def test_cycle_missing_and_duplicate_resolve_to_nothing(self):
+        for term in ("zqxcycle", "zqxmissing", "zqxdupold"):
+            r, rows = self.cur(term)
+            self.assertEqual(rows, [], term)
+            self.assertIn("did not resolve", r.stderr, term)
+    def test_future_successor_never_leaked(self):
+        r, rows = self.cur("zqxfutureold")
+        self.assertEqual(rows, []); self.assertNotIn("zqxfuturenew", r.stdout)
+    def test_scope_applies_to_old_chain_and_successor(self):
+        self.assertEqual([x["id"] for x in self.query("--today", TODAY, "--scope", "private", "zqxscopeold")[1]], ["s2"])
+        self.assertEqual(self.query("--today", TODAY, "--scope", "shareable", "zqxscopeold")[1], [])
+        # Shareable old note, private successor: nothing leaks.
+        r, rows = self.query("--today", TODAY, "--scope", "shareable", "zqxcrossold")
+        self.assertEqual(rows, []); self.assertNotIn("zqxcrossnew", r.stdout)
+    def test_same_day_pointer(self):
+        for day in ("2026-06-10", TODAY):
+            rows = self.query("--today", day, "zqxsamedayold")[1]
+            self.assertEqual([x["id"] for x in rows], ["d2"], day)
+    def test_dedupe_direct_and_several_old_notes(self):
+        r, rows = self.cur("zqxshared")
+        self.assertEqual(len(rows), 1); self.assertNotIn("match_type", rows[0])
+        self.assertEqual(len(self.cur("zqxbothold")[1]), 1)
+    def test_limit_direct_first_claim(self):
+        rows = self.query("--today", TODAY, "--limit", "1", "zqxcrowd")[1]
+        self.assertEqual([x["subject"] for x in rows], ["crowd direct"])
+        rows = self.query("--today", TODAY, "--limit", "2", "zqxcrowd")[1]
+        self.assertEqual([x["subject"] for x in rows], ["crowd direct", "crowd new"])
+    def test_asof_unchanged_no_pointer_search(self):
+        r, rows = self.query("--as-of", "2026-06-03", "zqxredboat")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["status"], "superseded")
+        self.assertIn("zqxoldharbour", rows[0]["text"])
+        self.assertNotIn("match_type", rows[0])
+        self.assertEqual(self.query("--as-of", "2026-06-06", "zqxredboat")[1], [])
+    def test_no_pointer_unchanged(self):
+        self.assertEqual(self.cur("zqxnopointer")[1], [])
+        r, rows = self.cur("zqxplain")
+        self.assertEqual(len(rows), 1)
+        self.assertNotIn("id", rows[0]); self.assertNotIn("match_type", rows[0])
+    def test_topic_tag_format_pointer(self):
+        self.assertEqual([x["id"] for x in self.cur("zqxtopicold")[1]], ["t2"])
+    def test_old_database_and_no_fields_shape(self):
+        # Self contained form of the sandbox byte comparison against
+        # the previous tool: notes without the new fields keep their
+        # shape, and a database with no pointer columns still queries.
+        r, rows = self.cur("zqxplain")
+        self.assertEqual((r.returncode, len(rows)), (0, 1))
+        for k in ("id", "superseded_by", "match_type", "via_superseded"):
+            self.assertNotIn(k, rows[0])
+        self.assertEqual(self.cur("zqxnopointer")[1], [])
+        self.assertEqual(self.cur("zqxabsent")[0].returncode, 1)
+        db2 = Path(self.tmp) / "old.db"
+        shutil.copy(self.db, db2)
+        conn = sqlite3.connect(db2)
+        conn.execute("ALTER TABLE notes DROP COLUMN stable_id")
+        conn.execute("ALTER TABLE notes DROP COLUMN superseded_by")
+        conn.commit(); conn.close()
+        r = run("memory-index-v3.py", "query", db2, "--today", TODAY, "zqxplain")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len([l for l in r.stdout.splitlines() if l.startswith("{")]), 1)
+        # No pointer columns means no pointer search, not an error.
+        r = run("memory-index-v3.py", "query", db2, "--today", TODAY, "zqxredboat")
+        self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("{")], [])
+
 
 if __name__ == "__main__":
     unittest.main()

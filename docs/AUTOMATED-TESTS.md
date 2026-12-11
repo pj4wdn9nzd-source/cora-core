@@ -24,6 +24,22 @@ Scope is a tag column, not full text, so searching for the word private never wo
 
 The risk, plainly: a fallback half match is a candidate, not evidence. A question with no answer in the notes can still return weak labelled candidates, and a careless reader could build an invented answer on one. Reader procedure must check that the note text itself supports the answer. An exact query that returns one note can also still be incomplete when a second note was needed, because fallback only runs on empty. That shape is not fixed here.
 
+## Successor pointer, 11 December 2026
+
+A superseded stamp stops a stale note being returned, but on its own it cannot fetch the note that replaced it. A query often carries the old note's words rather than the new note's, so the result can be silence where a current answer exists in the files.
+
+The fix adds two optional tag fields, parsed from the tag only, never from note text. `id` is a stable, unique, immutable id assigned at write time; the tool never invents one, because a positional or content derived id rots on the next edit above it. `superseded_by` on a superseded note names the id of its immediate successor. One pointer, not a list.
+
+In current mode only, direct retrieval runs first and unchanged. The tool then searches started, superseded, pointed notes independently, with the same scope filter, the same exact then fallback logic and the same fallback threshold, which is not lowered for pointers. The fallback level match is the point: queries that only partly match the old note are the common case, and an exact only pointer would move almost nothing. Each match is resolved through its pointer chain to the current end and appended labelled `match_type: via_successor`, with how the old note matched and the old note id, subject and date as a reference. The old text is never returned. Direct results keep their order and first claim on the limit, the limit applies to the total, and duplicates are dropped.
+
+Cycles, missing or duplicated ids, dead ends and future successors resolve to nothing and are counted on stderr. A future successor is never returned or followed through. A scope filter must match the old note, every chain node and the successor, so a shareable query cannot learn that a private note matched. Same day supersession works. As-of queries are completely unchanged, with no pointer search, because pointers answer what is current now, not what was true then.
+
+Backward compatible both ways. Notes without the fields produce the same output as before, an old database with no pointer columns still queries, and a new database keeps every old column. Landing the tool without writing any ids or pointers changes no answer; the gain arrives only as pointers are written.
+
+Reader procedure, corrected alongside this fix: a fallback row is a candidate to judge on its own content, not evidence to trust blindly and not a row to ignore. Use it only where its text supports the answer. A via_successor row means the query matched a superseded note and this is its current successor; the successor text is the evidence, and the old claim must not be reconstructed from the question.
+
+The risks, plainly. A wrong pointer is a retrieval fault with authority, because the tool presents the successor as current, so pointer writing needs the same care as stamps. A note replaced by several notes at once needs a writer decision. Direct first claim on the limit can crowd out a successor row when direct results fill it. Pointer search fetches all exact or fallback superseded candidates before resolving, fine at personal scale and not measured at large scale. A query that matches neither the old note nor the new one is untouched by stamps and pointers alike.
+
 ## The suite
 
 Standard library `unittest` only, no new dependencies. Run it from the repository root:
@@ -32,7 +48,7 @@ Standard library `unittest` only, no new dependencies. Run it from the repositor
 python3 -m unittest discover -s tests -v
 ```
 
-The fixture in `fixtures/notes/` is invented data only, and the newer cases build their own invented notes inside the tests. Fifty tests cover:
+The fixture in `fixtures/notes/` is invented data only, and the newer cases build their own invented notes inside the tests. Sixty four tests cover:
 
 - Index boundaries: starts today, starts tomorrow, the 2099 regression, superseded today, superseded tomorrow, dateless, malformed date, as-of historical, as-of not yet started, torn note not indexed, scope metadata carried, rebuild with zero loss.
 - Core gate: at the 13,000 byte ceiling, over it, and a rejected apply leaving the target file unchanged.
@@ -40,6 +56,7 @@ The fixture in `fixtures/notes/` is invented data only, and the newer cases buil
 - Combined gate, lesson gate, skim and hash check: a clean case and a deliberate failure for each.
 - Local SQLite machinery cases built inside the tests: a deliberately corrupted index detected and rebuilt from Markdown, multiline and JSON bearing notes, UTF-8 indexing, and a UTF-16BE decode case.
 - Same day supersession: reachable as-of that date marked superseded, alongside the successor, excluded from current that day and after, excluded as-of before and after, and later, future, dateless and malformed cases unchanged.
+- Successor pointer: basic pointer with the old text absent, fallback strength match, threshold not lowered, chains, cycles, missing and duplicated ids, future successor never leaked, scope on old note, chain and successor, same day, dedupe, limit with direct first claim, as-of unchanged, no pointer unchanged, topic tag format, and an old database with no pointer columns. One sandbox byte comparison against an uncommitted previous tool copy is in self contained form here, checking the no fields shape and the old schema directly.
 - Empty query fallback: exact results unchanged with no fallback fields, labelling with matched and missing terms, no future or superseded notes through current fallback, the two and half threshold, ranking, terms split across two notes, the scope filter, and unknown scope rejected.
 
 CI is running. The workflow in `.github/workflows/tests.yml` runs the suite on push and on pull request, on Ubuntu with Python 3.12. It was added by the repository owner on 10 December 2026, after the GitHub App used to push this branch was refused workflow files with a 403. The first runs that day, one for the push and one for the pull request, both passed with all 30 tests then in the suite run and OK.
@@ -51,6 +68,7 @@ CI is running. The workflow in `.github/workflows/tests.yml` runs the suite on p
 - The quarantine doctor trusts a note's own tag. The checker is the content gate, with the limit above.
 - The index tool reads UTF-8 only. UTF-16BE is checked as a decode case and is not claimed as indexed.
 - The version 2 index fallback is not under this suite.
+- Pointers are only as good as the ids and pointers a writer records. The tool does not invent ids, detect supersession, or check that a pointer names the right successor.
 
 ## Limits
 
